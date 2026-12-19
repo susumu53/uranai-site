@@ -1,0 +1,11 @@
+| Step | タスク | 状態 | 備考 |
+|---|---|---|---|
+| 1 | Git初期化・設計書・計画書・task.md作成 | in_progress | 進行中 |
+| 2 | プロジェクト足場構築（Vite + React + TS + Vitest + GitHub Pages） | pending | |
+| 3 | 漢字画数辞書生成 & 文字画数ユーティリティ（TDD） | pending | |
+| 4 | 四柱推命エンジン実装（TDD） | pending | |
+| 5 | 本名・姓名判断エンジン実装（TDD） | pending | |
+| 6 | 総合鑑定・相性診断エンジン実装（TDD） | pending | |
+| 7 | SNS姓名判断 & SNS命名エンジン実装（TDD） | pending | |
+| 8 | 伝統的・本格鑑定書風UIデザイン & 各画面実装 | pending | |
+| 9 | 総合検証（テスト・ビルド・実ブラウザ確認）& README作成 | pending | |
