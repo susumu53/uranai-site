@@ -7,5 +7,5 @@
 | 5 | 本名・姓名判断エンジン実装（TDD） | done | 81数霊完全収録・6/6テストPASS |
 | 6 | 総合鑑定・相性診断エンジン実装（TDD） | done | 4/4テストPASS |
 | 7 | SNS姓名判断 & SNS命名エンジン実装（TDD） | done | 6/6テストPASS（計31/31 PASS） |
-| 8 | 伝統的・本格鑑定書風UIデザイン & 各画面実装 | in_progress | CSS・各Reactコンポーネント実装中 |
-| 9 | 総合検証（テスト・ビルド・実ブラウザ確認）& README作成 | pending | |
+| 8 | 伝統的・本格鑑定書風UIデザイン & 各画面実装 | done | build成功（JS 400kB / gzip 137kB） |
+| 9 | 総合検証（テスト・ビルド・実ブラウザ確認）& README作成 | in_progress | 実ブラウザ検証開始 |

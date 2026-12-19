@@ -158,7 +158,7 @@ export const SNS_SUFFIXES: readonly VocabPart[] = [
 ];
 
 // ベース名アレンジ用の接尾・接頭パーツ（画数調整に幅広く対応できるよう1〜18画まで網羅）
-export const ARRANGE_MODIFIERS: readonly Array<{
+export const ARRANGE_MODIFIERS: ReadonlyArray<{
   type: 'prefix' | 'suffix' | 'wrap' | 'delim';
   text: string;
   label: string;

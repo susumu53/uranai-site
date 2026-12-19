@@ -1,0 +1,1246 @@
+/* リセット・ベース */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-serif);
+  color: var(--ink);
+  background-color: var(--bg-washi);
+  /* 繊細な和紙繊維風の背景グラデーション */
+  background-image:
+    radial-gradient(rgba(154, 123, 72, 0.045) 1px, transparent 1px),
+    radial-gradient(rgba(44, 36, 27, 0.03) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(253, 251, 246, 0.65) 0%, rgba(239, 232, 216, 0.45) 100%);
+  background-size: 28px 28px, 19px 19px, 100% 100%;
+  background-position: 0 0, 11px 9px, 0 0;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+/* コンテナ */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 18px;
+}
+
+.main-content {
+  flex: 1;
+  padding: 16px 0 48px;
+}
+
+/* ===== 伝統的・鑑定書 二重罫線フレーム ===== */
+.kantei-frame {
+  position: relative;
+  background-color: var(--bg-paper);
+  border: 1.5px solid var(--border-ink);
+  border-radius: var(--radius-sm);
+  padding: 26px 26px;
+  box-shadow: var(--shadow-paper);
+  margin-bottom: 24px;
+}
+
+.kantei-frame::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--border-gold);
+  pointer-events: none;
+  border-radius: 1px;
+}
+
+.kantei-frame--subtle {
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 18px 20px;
+}
+
+.kantei-frame--tint {
+  background-color: var(--bg-tint-soft);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  padding: 18px 20px;
+}
+
+/* 縦書き章見出し（PC時は縦書き、モバイル時は横書き） */
+.chapter-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+.vertical-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1.5px solid var(--border-gold);
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+}
+
+.vertical-title__text {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ink);
+}
+
+.vertical-title__sub {
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+@media (min-width: 820px) {
+  .chapter-layout--vertical {
+    grid-template-columns: 58px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .chapter-layout--vertical > .vertical-title {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    border-bottom: none;
+    border-left: 1.5px solid var(--border-gold);
+    padding-bottom: 0;
+    padding-left: 12px;
+    padding-top: 4px;
+    margin-bottom: 0;
+    align-items: flex-start;
+    gap: 12px;
+    position: sticky;
+    top: 20px;
+  }
+
+  .chapter-layout--vertical .vertical-title__text {
+    font-size: 1.32rem;
+    letter-spacing: 0.24em;
+  }
+}
+
+/* ===== 落款印・朱印バッジ ===== */
+.hanko-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  border-radius: 3px;
+  line-height: 1;
+  white-space: nowrap;
+  font-family: var(--font-serif);
+}
+
+.hanko-badge--sm {
+  font-size: 0.78rem;
+  padding: 4px 8px;
+  border-width: 1.5px;
+  border-style: solid;
+}
+
+.hanko-badge--md {
+  font-size: 0.92rem;
+  padding: 6px 12px;
+  border-width: 2px;
+  border-style: solid;
+}
+
+.hanko-badge--lg {
+  font-size: 1.18rem;
+  padding: 10px 14px;
+  border-width: 2.5px;
+  border-style: solid;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.16em;
+}
+
+.hanko-badge--daikichi {
+  color: var(--vermilion);
+  border-color: var(--vermilion);
+  background-color: #fbf0ee;
+  box-shadow: var(--shadow-seal);
+}
+
+.hanko-badge--daikichi.hanko-badge--solid {
+  color: #fffdf8;
+  background-color: var(--vermilion);
+  border-color: #8f2a1d;
+}
+
+.hanko-badge--chukichi {
+  color: #9e3d24;
+  border-color: #b45a3a;
+  background-color: #fbf2ea;
+}
+
+.hanko-badge--kichi {
+  color: #2f6f4e;
+  border-color: #2f6f4e;
+  background-color: #eef5f0;
+}
+
+.hanko-badge--hankichi {
+  color: #7c5f2b;
+  border-color: var(--gold);
+  background-color: var(--gold-soft);
+}
+
+.hanko-badge--kyo {
+  color: #3d4854;
+  border-color: #5c6874;
+  background-color: #eef0f2;
+}
+
+.hanko-badge--daikyo {
+  color: var(--indigo);
+  border-color: var(--indigo);
+  background-color: var(--indigo-soft);
+}
+
+/* ===== ヘッダー ===== */
+.site-header {
+  padding: 26px 0 18px;
+  border-bottom: 1.5px solid var(--border-ink);
+  background: linear-gradient(180deg, #fdfbf6 0%, #f5eee0 100%);
+  position: relative;
+}
+
+.site-header::after {
+  content: '';
+  display: block;
+  height: 1px;
+  background: var(--border-gold);
+  margin-top: 18px;
+}
+
+.header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-seal {
+  width: 52px;
+  height: 52px;
+  background-color: var(--vermilion);
+  color: #fffdf8;
+  border: 2px solid #8c2a1d;
+  border-radius: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+  line-height: 1.05;
+  padding: 4px;
+  box-shadow: 0 2px 6px rgba(180, 58, 42, 0.25);
+  flex-shrink: 0;
+}
+
+.brand-title {
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.brand-subtitle {
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+  margin-top: 3px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ===== ボタン ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 18px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  border: 1.5px solid var(--border-ink);
+  background-color: var(--bg-paper);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.btn:hover {
+  background-color: var(--bg-tint);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn--primary {
+  background-color: var(--indigo);
+  border-color: var(--indigo);
+  color: #fdfbf6;
+}
+
+.btn--primary:hover {
+  background-color: #192634;
+  border-color: #192634;
+}
+
+.btn--vermilion {
+  background-color: var(--vermilion);
+  border-color: #8f2a1d;
+  color: #fffdf8;
+}
+
+.btn--vermilion:hover {
+  background-color: #982f21;
+}
+
+.btn--ghost {
+  border-color: var(--border-gold);
+  background-color: transparent;
+  color: var(--ink-secondary);
+}
+
+.btn--ghost:hover {
+  background-color: var(--gold-soft);
+}
+
+.btn--sm {
+  padding: 5px 11px;
+  font-size: 0.8rem;
+}
+
+/* ===== 入力パネル ===== */
+.input-panel {
+  margin-top: 20px;
+  margin-bottom: 18px;
+  padding: 20px 24px;
+}
+
+.input-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.input-panel__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preset-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.preset-label {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+}
+
+.form-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.input-field,
+.select-field {
+  width: 100%;
+  padding: 8px 11px;
+  font-size: 0.95rem;
+  background-color: #fffdf9;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-field:focus,
+.select-field:focus {
+  border-color: var(--indigo);
+  box-shadow: 0 0 0 2px rgba(35, 53, 71, 0.12);
+}
+
+.input-field:disabled {
+  background-color: var(--bg-tint);
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  margin-top: 2px;
+}
+
+.checkbox-row input[type='checkbox'] {
+  accent-color: var(--vermilion);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background-color: #fffdf9;
+  width: fit-content;
+}
+
+.segmented__btn {
+  padding: 7px 13px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.segmented__btn + .segmented__btn {
+  border-left: 1px solid var(--border-gold);
+}
+
+.segmented__btn--active {
+  background-color: var(--indigo);
+  color: #fdfbf6;
+}
+
+.validation-error {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--vermilion);
+  background-color: var(--vermilion-soft);
+  color: var(--vermilion);
+  font-size: 0.86rem;
+  border-radius: var(--radius-sm);
+}
+
+/* ===== タブナビゲーション ===== */
+.tab-nav {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  border-bottom: 2px solid var(--border-ink);
+  margin-bottom: 22px;
+  padding-bottom: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tab-nav__btn {
+  flex: 1 0 auto;
+  min-width: 120px;
+  padding: 11px 16px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  background-color: var(--bg-tint);
+  border: 1px solid var(--border-subtle);
+  border-bottom: none;
+  border-radius: 3px 3px 0 0;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.tab-nav__btn:hover {
+  background-color: var(--gold-soft);
+  color: var(--ink);
+}
+
+.tab-nav__btn--active {
+  background-color: var(--bg-paper);
+  border-color: var(--border-ink);
+  border-top: 3px solid var(--vermilion);
+  color: var(--ink);
+  margin-bottom: -2px;
+  padding-bottom: 13px;
+}
+
+/* ===== 共通タイポ・セクション ===== */
+.section-heading {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  border-left: 3.5px solid var(--vermilion);
+  padding-left: 10px;
+  margin-bottom: 14px;
+}
+
+.section-sub {
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  margin-bottom: 14px;
+}
+
+.muted-note {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--border-gold);
+  background-color: var(--gold-soft);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.pill--vermilion {
+  border-color: var(--vermilion);
+  background-color: var(--vermilion-soft);
+  color: var(--vermilion);
+}
+
+.pill--indigo {
+  border-color: var(--indigo);
+  background-color: var(--indigo-soft);
+  color: var(--indigo);
+}
+
+.pill--wood {
+  border-color: var(--el-wood);
+  background-color: var(--el-wood-bg);
+  color: var(--el-wood);
+}
+
+/* ===== 総合鑑定ヒーロー ===== */
+.hero-certificate {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 20px;
+  align-items: center;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px dashed var(--border-gold);
+}
+
+.hero-eyebrow {
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.hero-headline {
+  font-size: 1.38rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.score-seal-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.score-circle {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: 2px double var(--border-gold);
+  background-color: var(--bg-tint-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.score-circle__value {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--indigo);
+}
+
+.score-circle__label {
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+  margin-top: 3px;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.action-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.action-list li {
+  font-size: 0.94rem;
+  color: var(--ink-secondary);
+}
+
+/* ===== 四柱推命・命式表 ===== */
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.meishiki-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  background-color: #fffdf9;
+  border: 1.5px solid var(--border-ink);
+  text-align: center;
+}
+
+.meishiki-table th,
+.meishiki-table td {
+  border: 1px solid var(--border-subtle);
+  padding: 10px 8px;
+  vertical-align: middle;
+}
+
+.meishiki-table thead th {
+  background-color: var(--bg-tint);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  font-size: 0.95rem;
+  border-bottom: 1.5px solid var(--border-ink);
+}
+
+.meishiki-table tbody th {
+  background-color: var(--bg-tint-soft);
+  width: 112px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+}
+
+.pillar-kanji {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.pillar-meta {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.pillar-unknown {
+  color: var(--ink-faint);
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+}
+
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background-color: var(--bg-tint-soft);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+}
+
+/* 大運・年運テーブル */
+.fortune-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  background-color: #fffdf9;
+  border: 1px solid var(--border-ink);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.fortune-table th,
+.fortune-table td {
+  border: 1px solid var(--border-subtle);
+  padding: 8px 6px;
+}
+
+.fortune-table thead th {
+  background-color: var(--bg-tint);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.fortune-table tr.is-current {
+  background-color: var(--vermilion-soft);
+  font-weight: 700;
+}
+
+/* ===== 五行バランス図 ===== */
+.element-chart-wrap {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) 1fr;
+  gap: 20px;
+  align-items: center;
+}
+
+@media (max-width: 680px) {
+  .element-chart-wrap {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .element-bars {
+    width: 100%;
+  }
+}
+
+.element-svg {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  display: block;
+}
+
+.element-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.el-bar-row {
+  display: grid;
+  grid-template-columns: 60px 1fr 68px;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.88rem;
+}
+
+.el-bar-track {
+  height: 12px;
+  background-color: var(--bg-tint);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.el-bar-fill {
+  height: 100%;
+  transition: width 0.35s ease;
+}
+
+/* ===== 姓名判断・1文字ごとの画数補正 ===== */
+.char-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 28px;
+  align-items: flex-start;
+}
+
+.char-group-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.char-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.char-card {
+  width: 96px;
+  background-color: #fffdf9;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  padding: 8px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.char-card--unknown {
+  border-color: var(--vermilion);
+  background-color: var(--vermilion-soft);
+}
+
+.char-card--override {
+  border-color: var(--indigo);
+  background-color: var(--indigo-soft);
+}
+
+.char-card__glyph {
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.char-card__src {
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.04em;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.stepper__btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border-gold);
+  background-color: var(--bg-tint-soft);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 2px;
+  line-height: 1;
+}
+
+.stepper__btn:hover {
+  background-color: var(--bg-tint);
+}
+
+.stepper__input {
+  width: 34px;
+  height: 24px;
+  padding: 0 2px;
+  text-align: center;
+  border: 1px solid var(--border-gold);
+  background-color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border-radius: 2px;
+  -moz-appearance: textfield;
+}
+
+.stepper__input::-webkit-inner-spin-button,
+.stepper__input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* 五格カード */
+.grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.grid-card {
+  background-color: #fffdf9;
+  border: 1px solid var(--border-gold);
+  border-top: 3px solid var(--border-ink);
+  border-radius: var(--radius-sm);
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.grid-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.grid-card__name {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.grid-card__strokes {
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.grid-card__strokes small {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-left: 2px;
+}
+
+.grid-card__title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--indigo);
+}
+
+.grid-card__meaning {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+/* 三才配置 */
+.sansai-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.sansai-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid currentColor;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.sansai-arrow {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* ===== SNS指標・候補カード ===== */
+.metric-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 18px;
+}
+
+.metric-bar__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.metric-bar__track {
+  height: 10px;
+  background-color: var(--bg-tint);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.metric-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--indigo) 0%, var(--gold) 100%);
+  transition: width 0.3s ease;
+}
+
+.candidate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.candidate-card {
+  background-color: #fffdf9;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+.candidate-card:hover {
+  border-color: var(--vermilion);
+  background-color: var(--bg-tint-soft);
+  transform: translateY(-1px);
+}
+
+.candidate-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.candidate-card__name {
+  font-size: 1.22rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  word-break: break-all;
+}
+
+.candidate-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.candidate-card__reason {
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+/* ===== 相性診断 ===== */
+.compat-axis {
+  background-color: #fffdf9;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+}
+
+.compat-axis__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.compat-axis__score {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--indigo);
+}
+
+/* ===== 警告バナー ===== */
+.notice-banner {
+  padding: 10px 14px;
+  border: 1px solid var(--gold);
+  background-color: var(--gold-soft);
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+  margin-bottom: 14px;
+}
+
+.notice-banner--warn {
+  border-color: var(--vermilion);
+  background-color: var(--vermilion-soft);
+  color: #7d2519;
+}
+
+/* ===== フッター ===== */
+.site-footer {
+  border-top: 1.5px solid var(--border-ink);
+  background-color: var(--bg-tint-soft);
+  padding: 22px 0 28px;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.7;
+}
+
+.site-footer a {
+  color: var(--indigo);
+  text-decoration: underline;
+}
+
+.footer-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ===== モバイル調整 ===== */
+@media (max-width: 640px) {
+  .kantei-frame {
+    padding: 18px 14px;
+  }
+
+  .brand-title {
+    font-size: 1.48rem;
+    letter-spacing: 0.16em;
+  }
+
+  .hero-certificate {
+    grid-template-columns: 1fr;
+  }
+
+  .score-seal-group {
+    justify-content: flex-start;
+  }
+
+  .hanko-badge--lg {
+    writing-mode: horizontal-tb;
+    padding: 8px 14px;
+  }
+
+  .header-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ===== 印刷・PDF出力専用スタイル ===== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #fff !important;
+    color: #111 !important;
+    font-size: 10pt;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .site-header {
+    background: #fff !important;
+    padding: 0 0 10px;
+  }
+
+  .kantei-frame {
+    box-shadow: none !important;
+    background: #fff !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+
+  .grid-card,
+  .compat-axis,
+  .kantei-frame--subtle,
+  .kantei-frame--tint {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .container {
+    max-width: 100%;
+    padding: 0;
+  }
+}

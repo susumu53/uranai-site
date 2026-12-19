@@ -1,0 +1,47 @@
+:root {
+  /* 和紙・墨・朱印・鈍金の伝統色パレット */
+  --bg-washi: #f7f2e7;
+  --bg-paper: #fdfbf6;
+  --bg-tint: #efe8d8;
+  --bg-tint-soft: #f4efe3;
+
+  --ink: #1e1b18;
+  --ink-secondary: #3c352d;
+  --ink-muted: #5c5348;
+  --ink-faint: #847a6c;
+
+  --vermilion: #b43a2a;
+  --vermilion-soft: #f9ebe8;
+  --gold: #9a7b48;
+  --gold-light: #c8b082;
+  --gold-soft: #f5eee0;
+  --indigo: #233547;
+  --indigo-soft: #e8edf2;
+
+  --border-ink: #2c241b;
+  --border-subtle: #d5cbb8;
+  --border-gold: #b89f72;
+
+  /* 五行の伝統和色 */
+  --el-wood: #2f6f4e;
+  --el-wood-bg: #eaf3ec;
+  --el-fire: #b43a2a;
+  --el-fire-bg: #f9ece9;
+  --el-earth: #9a7234;
+  --el-earth-bg: #f6efe2;
+  --el-metal: #686255;
+  --el-metal-bg: #efede7;
+  --el-water: #233547;
+  --el-water-bg: #e9eef2;
+
+  /* タイポグラフィ */
+  --font-serif: 'Shippori Mincho', 'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN',
+    'MS PMincho', serif;
+
+  /* レイアウト */
+  --container-max: 1080px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --shadow-paper: 0 2px 12px rgba(30, 27, 24, 0.06);
+  --shadow-seal: 0 1px 3px rgba(180, 58, 42, 0.22);
+}
