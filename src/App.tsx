@@ -8,6 +8,7 @@ import { InputPanel, validateBirthDate, type PersonFormState } from './component
 import { TabNav, TABS, type TabId } from './components/TabNav';
 import { CombinedView } from './components/CombinedView';
 import { ShichuView } from './components/ShichuView';
+import { BiorhythmView } from './components/BiorhythmView';
 import { SeimeiView } from './components/SeimeiView';
 import { SnsView } from './components/SnsView';
 import { CompatibilityView } from './components/CompatibilityView';
@@ -150,6 +151,8 @@ export default function App() {
           )}
 
           {shichu && activeTab === 'shichu' && <ShichuView shichu={shichu} />}
+
+          {shichu && activeTab === 'biorhythm' && <BiorhythmView shichu={shichu} />}
 
           {activeTab === 'seimei' && (
             <SeimeiView

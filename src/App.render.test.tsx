@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server';
 import App from './App';
 import { CombinedView } from './components/CombinedView';
 import { ShichuView } from './components/ShichuView';
+import { BiorhythmView } from './components/BiorhythmView';
 import { SeimeiView } from './components/SeimeiView';
 import { SnsView } from './components/SnsView';
 import { CompatibilityView } from './components/CompatibilityView';
@@ -159,5 +160,18 @@ describe('React SSR smoke tests', () => {
       const html = renderToString(<TermMeaningModal term={term} onClose={() => {}} />);
       assertCleanHtml(html, 'term-modal');
     }
+  });
+
+  it('renders BiorhythmView with both fortune curve and physical/emotional/intellectual SVG charts', () => {
+    const html = renderToString(<BiorhythmView shichu={sampleShichu4} />);
+    assertCleanHtml(html, '四柱推命 運気バイオリズム');
+    expect(html).toContain('心身バイオリズム（身体・感情・知性）');
+    expect(html).toContain('月運（12ヶ月）');
+    expect(html).toContain('年運（12年間）');
+    expect(html).toContain('大運（一生）');
+    expect(html).toContain('身体（23日周期）');
+    expect(html).toContain('感情（28日周期）');
+    expect(html).toContain('知性（33日周期）');
+    expect(html.match(/<svg/g)?.length).toBeGreaterThanOrEqual(2);
   });
 });

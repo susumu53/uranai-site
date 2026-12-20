@@ -1142,6 +1142,111 @@ p {
   }
 }
 
+/* ===== バイオリズムグラフ ===== */
+.bio-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.bio-chart-box {
+  background-color: #fffdf9;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  padding: 12px 10px 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bio-svg {
+  width: 100%;
+  min-width: 580px;
+  height: auto;
+  display: block;
+  font-family: var(--font-serif);
+}
+
+.bio-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  margin-top: 10px;
+}
+
+.bio-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bio-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.bio-dot--hollow {
+  background: #fdfbf6;
+  border: 2px solid var(--vermilion);
+}
+
+.bio-swatch {
+  width: 14px;
+  height: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.bio-line-swatch {
+  width: 16px;
+  height: 3.5px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.bio-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.bio-chip {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--border-gold);
+  background-color: #fffdf9;
+  color: var(--ink-secondary);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.bio-chip:hover {
+  background-color: var(--gold-soft);
+}
+
+.bio-chip--kuubou {
+  border-style: dashed;
+  border-color: var(--vermilion);
+  color: var(--vermilion);
+}
+
+.bio-chip--active {
+  background-color: var(--vermilion);
+  border-color: var(--vermilion);
+  color: #fffdf8;
+}
+
 /* ===== 五行バランス図 ===== */
 .element-chart-wrap {
   display: grid;
