@@ -12,6 +12,7 @@ import type { ShichuResult } from '../engine/shichu/calculator';
 import type { KanjiMode } from '../engine/seimei/strokes';
 import { analyzeSnsName } from '../engine/sns/analyzer';
 import { suggestArrangements, generateSnsNames } from '../engine/sns/namer';
+import { analyzeBusinessName, getWealthElement } from '../engine/business/calculator';
 import { HankoBadge } from './HankoBadge';
 
 interface SnsViewProps {
@@ -21,17 +22,22 @@ interface SnsViewProps {
 
 export function SnsView({ shichu, kanjiMode }: SnsViewProps) {
   const analyzerRef = useRef<HTMLDivElement | null>(null);
+  const bizNameBoxRef = useRef<HTMLDivElement | null>(null);
 
   // Section A: リアルタイムSNS名鑑定
   const [snsName, setSnsName] = useState('月影_ルナ');
   const [includeSymbols, setIncludeSymbols] = useState(false);
   const [overrides, setOverrides] = useState<Record<number, number>>({});
 
-  // Section B: ベース名の大吉アレンジ提案
+  // Section B: 屋号・ビジネスネーム・サービス名 鑑定
+  const [bizName, setBizName] = useState('天命堂');
+  const [bizTargetMode, setBizTargetMode] = useState<'wealth' | 'weak'>('wealth');
+
+  // Section C: ベース名の大吉アレンジ提案
   const [baseName, setBaseName] = useState('さくら');
   const [arrangeLinkShichu, setArrangeLinkShichu] = useState(true);
 
-  // Section C: ゼロからの命名候補提案
+  // Section D: ゼロからの命名候補提案
   const [genre, setGenre] = useState<SnsGenre>('creator');
   const [vibe, setVibe] = useState<SnsVibe>('wafu');
   const [goal, setGoal] = useState<SnsGoal>('popular');
@@ -42,6 +48,29 @@ export function SnsView({ shichu, kanjiMode }: SnsViewProps) {
     () => analyzeSnsName(snsName, { mode: kanjiMode, includeSymbols, overrides }, shichu),
     [snsName, kanjiMode, includeSymbols, overrides, shichu]
   );
+
+  const wealthElement = getWealthElement(shichu.dayMasterProfile.element);
+
+  const bizNameAnalysis = useMemo(
+    () => analyzeBusinessName(bizName, kanjiMode, shichu),
+    [bizName, kanjiMode, shichu]
+  );
+
+  const bizSuggestions = useMemo(
+    () =>
+      suggestArrangements(bizName, {
+        mode: kanjiMode,
+        includeSymbols: false,
+        targetElement: bizTargetMode === 'wealth' ? wealthElement : shichu.primaryWeakElement,
+        maxCount: 6,
+      }),
+    [bizName, kanjiMode, bizTargetMode, wealthElement, shichu.primaryWeakElement]
+  );
+
+  const applyBizSuggestion = (name: string) => {
+    setBizName(name);
+    bizNameBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const arrangements = useMemo(
     () =>
@@ -358,7 +387,149 @@ export function SnsView({ shichu, kanjiMode }: SnsViewProps) {
         </div>
       </article>
 
-      {/* B. ベース名の大吉アレンジ提案 */}
+      {/* B. 屋号・ビジネスネーム・サービス名 鑑定 */}
+      <article className="kantei-frame" ref={bizNameBoxRef}>
+        <div className="chapter-layout chapter-layout--vertical">
+          <div className="vertical-title">
+            <span className="vertical-title__text">屋号鑑定書</span>
+            <span className="vertical-title__sub">名と財運</span>
+          </div>
+
+          <div>
+            <h2 className="section-heading">屋号・ビジネスネーム・サービス名 鑑定</h2>
+            <p className="section-sub">
+              開業名・ブランド名・サービス名・仕事用アカウント名を入力すると、財運吉数（15・24・31・32・39画など）や「財の五行・不足五行」との相性を即時診断します。
+            </p>
+
+            <div className="form-row" style={{ flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
+              <input
+                className="input-field"
+                type="text"
+                style={{ maxWidth: 340, fontSize: '1.08rem', fontWeight: 700 }}
+                placeholder="例：天命堂 / Aoi Studio / さくら舎"
+                aria-label="鑑定したい屋号・ビジネスネーム"
+                value={bizName}
+                onChange={(e) => setBizName(e.target.value)}
+              />
+              <span className="pill">
+                漢字流派：{kanjiMode === 'kyujitai' ? '旧字体' : '新字体'}
+              </span>
+              <div className="segmented no-print" role="group" aria-label="優先五行の切替">
+                <button
+                  type="button"
+                  className={`segmented__btn ${bizTargetMode === 'wealth' ? 'segmented__btn--active' : ''}`}
+                  onClick={() => setBizTargetMode('wealth')}
+                >
+                  財の五行「{wealthElement}」優先
+                </button>
+                <button
+                  type="button"
+                  className={`segmented__btn ${bizTargetMode === 'weak' ? 'segmented__btn--active' : ''}`}
+                  onClick={() => setBizTargetMode('weak')}
+                >
+                  不足五行「{weakElement}」優先
+                </button>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost no-print"
+                disabled={!bizName.trim()}
+                onClick={() => applyToAnalyzer(bizName)}
+              >
+                1文字画数で詳しく見る
+              </button>
+            </div>
+
+            <div className="kantei-frame--tint" style={{ marginBottom: 16 }}>
+              <div className="hero-certificate" style={{ marginBottom: 12, paddingBottom: 12 }}>
+                <div>
+                  <p className="hero-eyebrow">
+                    主五行：{bizNameAnalysis.primaryElement} ／{' '}
+                    {bizNameAnalysis.isWealthLuckNumber ? '財運吉数◎' : '通常数'}
+                  </p>
+                  <h3 className="hero-headline">
+                    {bizNameAnalysis.name || '（未入力）'} — 総画 {bizNameAnalysis.totalStrokes}画（
+                    {bizNameAnalysis.totalKaku.title}）
+                  </h3>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                    {bizNameAnalysis.isWealthLuckNumber && (
+                      <span className="pill pill--vermilion">財運・事業吉数</span>
+                    )}
+                    {bizNameAnalysis.matchesWealthElement && (
+                      <span className="pill pill--wood">財の五行「{wealthElement}」一致◎</span>
+                    )}
+                    {bizNameAnalysis.matchesWeakElement && (
+                      <span className="pill pill--indigo">不足五行「{weakElement}」補完◎</span>
+                    )}
+                  </div>
+                </div>
+                <div className="score-seal-group">
+                  <div className="score-circle">
+                    <span className="score-circle__value">{bizNameAnalysis.overallScore}</span>
+                    <span className="score-circle__label">事業評価</span>
+                  </div>
+                  <HankoBadge
+                    rank={bizNameAnalysis.totalKaku.rank}
+                    size="lg"
+                    solid={bizNameAnalysis.totalKaku.rank === '大吉'}
+                  />
+                </div>
+              </div>
+              <p style={{ fontSize: '0.9rem', color: 'var(--ink-secondary)', marginBottom: 12 }}>
+                {bizNameAnalysis.summary}
+              </p>
+              <div className="metric-bars">
+                {[
+                  { label: '集客・認知運', value: bizNameAnalysis.metrics.attraction },
+                  { label: '収益・成約運', value: bizNameAnalysis.metrics.revenue },
+                  { label: '信用・ブランド運', value: bizNameAnalysis.metrics.trust },
+                  { label: '継続・安定運', value: bizNameAnalysis.metrics.continuity },
+                ].map((m) => (
+                  <div key={m.label}>
+                    <div className="metric-bar__head">
+                      <span>{m.label}</span>
+                      <strong style={{ color: 'var(--indigo)' }}>{m.value}点</strong>
+                    </div>
+                    <div className="metric-bar__track">
+                      <div className="metric-bar__fill" style={{ width: `${m.value}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {bizSuggestions.length > 0 && (
+              <div className="no-print">
+                <h4 className="sub-heading">
+                  ビジネス向け 大吉アレンジ候補（クリックで鑑定欄へ反映）
+                </h4>
+                <div className="candidate-grid">
+                  {bizSuggestions.map((item) => (
+                    <button
+                      key={item.name}
+                      type="button"
+                      className="candidate-card"
+                      onClick={() => applyBizSuggestion(item.name)}
+                    >
+                      <div className="candidate-card__head">
+                        <span className="candidate-card__name">{item.name}</span>
+                        <HankoBadge rank={item.rank} size="sm" solid={item.rank === '大吉'} />
+                      </div>
+                      <div className="candidate-card__meta">
+                        <span className="pill">{item.totalStrokes}画</span>
+                        <span className="pill">五行：{item.element}</span>
+                      </div>
+                      <p className="candidate-card__reason">{item.reason}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </article>
+
+      {/* C. ベース名の大吉アレンジ提案 */}
       <article className="kantei-frame no-print">
         <div className="chapter-layout chapter-layout--vertical">
           <div className="vertical-title">

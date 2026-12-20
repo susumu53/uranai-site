@@ -130,6 +130,9 @@ describe('React SSR smoke tests', () => {
   it('renders SnsView cleanly with real-time analyzer and generators', () => {
     const html = renderToString(<SnsView shichu={sampleShichu4} kanjiMode="shinjitai" />);
     assertCleanHtml(html, '活動名鑑定');
+    expect(html).toContain('屋号鑑定書');
+    expect(html).toContain('屋号・ビジネスネーム・サービス名 鑑定');
+    expect(html).toContain('財の五行');
     expect(html).toContain('ベース名の大吉アレンジ提案');
     expect(html).toContain('ゼロからのSNS命名候補');
   });
@@ -184,7 +187,8 @@ describe('React SSR smoke tests', () => {
     assertCleanHtml(withSeimei, '金運事業書');
     expect(withSeimei).toContain('財の五行');
     expect(withSeimei).toContain('攻め時・守り時');
-    expect(withSeimei).toContain('屋号・ビジネスネーム・サービス名 鑑定');
+    expect(withSeimei).not.toContain('屋号鑑定書');
+    expect(withSeimei).not.toContain('屋号・ビジネスネーム・サービス名 鑑定');
     expect(withSeimei).toContain('本名（姓名判断）からの見立て');
     expect(withSeimei).toContain('五行相性セクター ＆ 東証全上場銘柄 相性鑑定');
     expect(withSeimei).toContain('投資スタイル適性');
