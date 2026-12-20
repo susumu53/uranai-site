@@ -5,6 +5,7 @@ interface FiveElementChartProps {
   ratios: Record<Element, number>;
   strongElements: Element[];
   weakElements: Element[];
+  onSelectElement?: (el: Element) => void;
 }
 
 export function FiveElementChart({
@@ -12,6 +13,7 @@ export function FiveElementChart({
   ratios,
   strongElements,
   weakElements,
+  onSelectElement,
 }: FiveElementChartProps) {
   const cx = 140;
   const cy = 132;
@@ -112,10 +114,23 @@ export function FiveElementChart({
           const isWeak = weakElements.includes(el);
           return (
             <div key={el} className="el-bar-row">
-              <strong style={{ color: info.color }}>
-                {el}
-                {isWeak ? ' ↓' : isStrong ? ' ↑' : ''}
-              </strong>
+              {onSelectElement ? (
+                <button
+                  type="button"
+                  className="term-trigger"
+                  style={{ color: info.color, fontWeight: 700, textAlign: 'left', justifySelf: 'start' }}
+                  onClick={() => onSelectElement(el)}
+                  aria-label={`${el}の意味を表示`}
+                >
+                  {el}
+                  {isWeak ? ' ↓' : isStrong ? ' ↑' : ''}
+                </button>
+              ) : (
+                <strong style={{ color: info.color }}>
+                  {el}
+                  {isWeak ? ' ↓' : isStrong ? ' ↑' : ''}
+                </strong>
+              )}
               <div className="el-bar-track">
                 <div
                   className="el-bar-fill"

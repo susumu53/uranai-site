@@ -234,20 +234,114 @@ export const STEM_INFO: Readonly<
 };
 
 export const BRANCH_INFO: Readonly<
-  Record<EarthlyBranch, { reading: string; element: Element; polarity: Polarity }>
+  Record<
+    EarthlyBranch,
+    {
+      reading: string;
+      element: Element;
+      polarity: Polarity;
+      season: string;
+      short: string;
+      description: string;
+    }
+  >
 > = {
-  子: { reading: 'ね', element: '水', polarity: '陽' },
-  丑: { reading: 'うし', element: '土', polarity: '陰' },
-  寅: { reading: 'とら', element: '木', polarity: '陽' },
-  卯: { reading: 'う', element: '木', polarity: '陰' },
-  辰: { reading: 'たつ', element: '土', polarity: '陽' },
-  巳: { reading: 'み', element: '火', polarity: '陰' },
-  午: { reading: 'うま', element: '火', polarity: '陽' },
-  未: { reading: 'ひつじ', element: '土', polarity: '陰' },
-  申: { reading: 'さる', element: '金', polarity: '陽' },
-  酉: { reading: 'とり', element: '金', polarity: '陰' },
-  戌: { reading: 'いぬ', element: '土', polarity: '陽' },
-  亥: { reading: 'い', element: '水', polarity: '陰' },
+  子: {
+    reading: 'ね',
+    element: '水',
+    polarity: '陽',
+    season: '真冬（23〜1時）',
+    short: '始まりの種・知恵',
+    description: '新しい生命が静かに宿る始まりの気。鋭い観察力と柔軟な順応力を持ち、情報や縁を広げる力に恵まれます。',
+  },
+  丑: {
+    reading: 'うし',
+    element: '土',
+    polarity: '陰',
+    season: '晩冬（1〜3時）',
+    short: '忍耐・着実な蓄積',
+    description: '春を待つ凍土のように粘り強く力を蓄える気。誠実で地道な努力を続け、確かな基盤と信頼を築きます。',
+  },
+  寅: {
+    reading: 'とら',
+    element: '木',
+    polarity: '陽',
+    season: '初春（3〜5時）',
+    short: '芽吹き・行動力',
+    description: '勢いよく春へ飛び出す開拓の気。決断力とバイタリティに溢れ、新しい挑戦や企画の先頭に立つ力があります。',
+  },
+  卯: {
+    reading: 'う',
+    element: '木',
+    polarity: '陰',
+    season: '仲春（5〜7時）',
+    short: '調和・優しさ',
+    description: '草木が柔らかに門を開く穏やかな成長の気。愛嬌と協調性に優れ、人の心を和ませながら縁を広げます。',
+  },
+  辰: {
+    reading: 'たつ',
+    element: '土',
+    polarity: '陽',
+    season: '晩春（7〜9時）',
+    short: '飛躍・理想',
+    description: '雲を呼んで天へ昇る龍の気。スケールの大きな発想力と統率力を備え、変化を追い風に変えて発展します。',
+  },
+  巳: {
+    reading: 'み',
+    element: '火',
+    polarity: '陰',
+    season: '初夏（9〜11時）',
+    short: '探究・洗練',
+    description: '静かな情熱と鋭い洞察力を秘めた初夏の気。粘り強く本質を究め、専門性や美意識で強い存在感を放ちます。',
+  },
+  午: {
+    reading: 'うま',
+    element: '火',
+    polarity: '陽',
+    season: '真夏（11〜13時）',
+    short: '華やかさ・情熱',
+    description: '太陽が真上に輝く陽気なエネルギー。明朗で行動が速く、表現力と周囲を照らす推進力に優れています。',
+  },
+  未: {
+    reading: 'ひつじ',
+    element: '土',
+    polarity: '陰',
+    season: '晩夏（13〜15時）',
+    short: '包容・成熟',
+    description: '豊かな実りを育てる温かな大地の気。穏やかな思いやりと堅実さがあり、チームや家庭を優しく支えます。',
+  },
+  申: {
+    reading: 'さる',
+    element: '金',
+    polarity: '陽',
+    season: '初秋（15〜17時）',
+    short: '機転・多才',
+    description: '変化に素早く応じる器用さと知略の気。好奇心旺盛で飲み込みが早く、複数の分野で軽やかに成果を出します。',
+  },
+  酉: {
+    reading: 'とり',
+    element: '金',
+    polarity: '陰',
+    season: '仲秋（17〜19時）',
+    short: '審美眼・収穫',
+    description: '実りを美しく整えて刈り取る収穫の気。繊細なセンスと正確さを持ち、質を高める仕事や表現で輝きます。',
+  },
+  戌: {
+    reading: 'いぬ',
+    element: '土',
+    polarity: '陽',
+    season: '晩秋（19〜21時）',
+    short: '誠実・守護',
+    description: '約束と信頼を守り抜く義理堅い気。責任感が強く、大切な人や理念を最後まで支え抜く強さがあります。',
+  },
+  亥: {
+    reading: 'い',
+    element: '水',
+    polarity: '陰',
+    season: '初冬（21〜23時）',
+    short: '一途・再生',
+    description: '一年のエネルギーを静かに納め次へ繋ぐ気。真っ直ぐな情熱と深い集中力を備え、決めた道へ一直線に進みます。',
+  },
 };
 
 // 蔵干テーブル（余気, 中気, 本気）※末尾が本気
@@ -282,59 +376,70 @@ export const TEN_GODS = [
 export type TenGod = (typeof TEN_GODS)[number] | '日主';
 
 export const TEN_GOD_INFO: Readonly<
-  Record<TenGod, { short: string; description: string; theme: string }>
+  Record<TenGod, { reading: string; short: string; description: string; theme: string }>
 > = {
   日主: {
+    reading: 'にっしゅ',
     short: 'あなた自身',
     theme: '本質・核',
     description: '命式の中心となる魂の気質。他の柱との関係性から人生のテーマを読み解きます。',
   },
   比肩: {
+    reading: 'ひけん',
     short: '自立・信念',
     theme: '独立とマイペース',
     description: '自分の軸を貫く強さと独立心。専門性を磨き自らの足で立つときに大きく開花します。',
   },
   劫財: {
+    reading: 'ごうざい',
     short: '協調・野心',
     theme: '集団と突破力',
     description: '仲間と競い高め合う実行力と大きな目標を描く器。組織づくりや共同事業で強みを発揮します。',
   },
   食神: {
+    reading: 'しょくじん',
     short: '表現・衣食住',
     theme: 'ゆとりと発信',
     description: '自然体の魅力・楽しみ・創造力を司る吉星。食・芸術・発信を通じて福と人縁を招きます。',
   },
   傷官: {
+    reading: 'しょうかん',
     short: '感性・鋭さ',
     theme: '美意識と才能',
     description: '卓越したセンスと洞察力、革新的な表現力を授ける星。言葉や作品の完成度を飛躍的に高めます。',
   },
   偏財: {
+    reading: 'へんざい',
     short: '人脈・流動',
     theme: '交流と商才',
     description: '人・情報・お金を大きく循環させる社交の星。フットワークと気配りで多彩な機会を掴みます。',
   },
   正財: {
+    reading: 'せいざい',
     short: '堅実・誠実',
     theme: '信用と蓄積',
     description: 'コツコツと信用と財を築き上げる堅実な吉星。家庭運・管理能力・長期的な安定に恵まれます。',
   },
   偏官: {
+    reading: 'へんかん',
     short: '行動・勇気',
     theme: '挑戦と決断',
     description: '瞬発力と責任感で困難を切り開く実行の星。変化の多い現場や開拓的な役割で光ります。',
   },
   正官: {
+    reading: 'せいかん',
     short: '品格・規律',
     theme: '名誉と信頼',
     description: '誠実さと社会的な信頼を司る正統の吉星。秩序を守り周囲の期待に応えることで地位を高めます。',
   },
   偏印: {
+    reading: 'へんいん',
     short: '知恵・独創',
     theme: '閃きと探究',
     description: '型にはまらない発想と鋭い直感を持つ知性の星。企画・占い・IT・海外など独自領域で冴え渡ります。',
   },
   印綬: {
+    reading: 'いんじゅ',
     short: '学問・守護',
     theme: '教養と受容',
     description: '学びを深め周囲を温かく導く知恵の吉星。資格・研究・執筆・教育を通じて大きな後押しを得ます。',
@@ -359,21 +464,40 @@ export const TWELVE_STAGES = [
 export type TwelveStage = (typeof TWELVE_STAGES)[number];
 
 export const TWELVE_STAGE_INFO: Readonly<
-  Record<TwelveStage, { energy: number; short: string; description: string }>
+  Record<TwelveStage, { reading: string; energy: number; short: string; description: string }>
 > = {
-  長生: { energy: 9, short: '芽吹き・成長', description: '伸びゆく春の芽吹き。素直な学習力と周囲の引き立てに恵まれる星。' },
-  沐浴: { energy: 7, short: '自由・華やぎ', description: '自由な感性と華やかさ。枠にとらわれない発想と表現力で人を魅了する星。' },
-  冠帯: { energy: 10, short: '向上心・勢い', description: '社会へ踏み出す凛々しい勢い。向上心と華やかな存在感を持つ星。' },
-  建禄: { energy: 11, short: '実行・安定', description: '着実に足場を固め発展する力。現実的な実行力と安定感に優れた星。' },
-  帝旺: { energy: 12, short: '頂点・統率', description: '頂点を極める強大なエネルギー。強い自立心と人を率いる器を宿す星。' },
-  衰: { energy: 8, short: '円熟・知恵', description: '円熟した知恵と落ち着き。経験から学び穏やかに周囲を導く星。' },
-  病: { energy: 4, short: '想像力・繊細', description: '豊かな想像力と繊細な優しさ。芸術・企画・癒やしの分野で閃きが冴える星。' },
-  死: { energy: 2, short: '集中・洞察', description: '静かな集中と深い洞察力。物事の本質を極める職人気質の星。' },
-  墓: { energy: 5, short: '探究・蓄積', description: '知識や財を守り育てる探究心。コツコツと深い蓄積を作る星。' },
-  絶: { energy: 1, short: '直感・変革', description: '枠を超えた直感と変化の力。ゼロから新しい発想を生む自由人の星。' },
-  胎: { energy: 3, short: '企画・可能性', description: '無限の可能性を宿す企画力。好奇心旺盛で多角的に挑戦する星。' },
-  養: { energy: 6, short: '調和・愛され', description: '周囲から愛され育まれる福徳。穏やかな調和力と引き立て運の星。' },
+  長生: { reading: 'ちょうせい', energy: 9, short: '芽吹き・成長', description: '伸びゆく春の芽吹き。素直な学習力と周囲の引き立てに恵まれる星。' },
+  沐浴: { reading: 'もくよく', energy: 7, short: '自由・華やぎ', description: '自由な感性と華やかさ。枠にとらわれない発想と表現力で人を魅了する星。' },
+  冠帯: { reading: 'かんたい', energy: 10, short: '向上心・勢い', description: '社会へ踏み出す凛々しい勢い。向上心と華やかな存在感を持つ星。' },
+  建禄: { reading: 'けんろく', energy: 11, short: '実行・安定', description: '着実に足場を固め発展する力。現実的な実行力と安定感に優れた星。' },
+  帝旺: { reading: 'ていおう', energy: 12, short: '頂点・統率', description: '頂点を極める強大なエネルギー。強い自立心と人を率いる器を宿す星。' },
+  衰: { reading: 'すい', energy: 8, short: '円熟・知恵', description: '円熟した知恵と落ち着き。経験から学び穏やかに周囲を導く星。' },
+  病: { reading: 'びょう', energy: 4, short: '想像力・繊細', description: '豊かな想像力と繊細な優しさ。芸術・企画・癒やしの分野で閃きが冴える星。' },
+  死: { reading: 'し', energy: 2, short: '集中・洞察', description: '静かな集中と深い洞察力。物事の本質を極める職人気質の星。' },
+  墓: { reading: 'ぼ', energy: 5, short: '探究・蓄積', description: '知識や財を守り育てる探究心。コツコツと深い蓄積を作る星。' },
+  絶: { reading: 'ぜつ', energy: 1, short: '直感・変革', description: '枠を超えた直感と変化の力。ゼロから新しい発想を生む自由人の星。' },
+  胎: { reading: 'たい', energy: 3, short: '企画・可能性', description: '無限の可能性を宿す企画力。好奇心旺盛で多角的に挑戦する星。' },
+  養: { reading: 'よう', energy: 6, short: '調和・愛され', description: '周囲から愛され育まれる福徳。穏やかな調和力と引き立て運の星。' },
 };
+
+// 干支ペア（天干と地支の五行関係）の解説を生成
+export function describeStemBranchRelation(stem: HeavenlyStem, branch: EarthlyBranch): string {
+  const sElem = STEM_INFO[stem].element;
+  const bElem = BRANCH_INFO[branch].element;
+  if (sElem === bElem) {
+    return `天干「${stem}（${sElem}）」と地支「${branch}（${bElem}）」が同じ五行で重なるため、「${sElem}」のテーマが真っ直ぐ強く表れやすい干支です。`;
+  }
+  if (generates(bElem, sElem)) {
+    return `土台となる地支「${branch}（${bElem}）」が天干「${stem}（${sElem}）」を生み育てる相生関係。無理なく追い風を受けやすい調和の干支です。`;
+  }
+  if (generates(sElem, bElem)) {
+    return `天干「${stem}（${sElem}）」の想いや力を、現実の地支「${branch}（${bElem}）」へ注ぎ出して形にしやすい、発信・表現向きの干支です。`;
+  }
+  if (controls(bElem, sElem)) {
+    return `地支「${branch}（${bElem}）」が天干「${stem}（${sElem}）」を引き締める関係。鍛錬や変化を通じて実力と器が磨かれる干支です。`;
+  }
+  return `天干「${stem}（${sElem}）」が現実の地支「${branch}（${bElem}）」を整え導く関係。自らの意志と計画で状況を動かしていきやすい干支です。`;
+}
 
 // 四つの柱（年柱・月柱・日柱・時柱）の意味
 export const PILLAR_MEANINGS: Readonly<

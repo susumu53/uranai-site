@@ -6,6 +6,7 @@ import { ShichuView } from './components/ShichuView';
 import { SeimeiView } from './components/SeimeiView';
 import { SnsView } from './components/SnsView';
 import { CompatibilityView } from './components/CompatibilityView';
+import { TermMeaningModal } from './components/TermMeaningModal';
 import { calculateShichu } from './engine/shichu/calculator';
 import { calculateSeimei } from './engine/seimei/calculator';
 import { calculateCombined } from './engine/combined/calculator';
@@ -83,6 +84,8 @@ describe('React SSR smoke tests', () => {
     expect(html4).toContain('この期の意味・テーマ');
     expect(html4).toContain('ルーツ・幼年期');
     expect(html4).toContain('仕事・才能の中心');
+    expect(html4).toContain('term-trigger');
+    expect(html4).toContain('クリックすると');
 
     const html3 = renderToString(<ShichuView shichu={sampleShichu3} />);
     assertCleanHtml(html3, '三柱モード');
@@ -141,5 +144,20 @@ describe('React SSR smoke tests', () => {
     expect(html).toContain('恋愛・結婚');
     expect(html).toContain('仕事・パートナー');
     expect(html).toContain('友人・人間関係');
+  });
+
+  it('renders TermMeaningModal for all term kinds cleanly', () => {
+    const cases = [
+      { kind: 'kanshi' as const, stem: '甲' as const, branch: '子' as const, context: '年運 2026年' },
+      { kind: 'stem' as const, stem: '丙' as const, context: '日主' },
+      { kind: 'branch' as const, branch: '午' as const, context: '日柱・地支' },
+      { kind: 'element' as const, element: '木' as const, context: '五行バランス' },
+      { kind: 'tenGod' as const, tenGod: '食神' as const, context: '大運' },
+      { kind: 'twelveStage' as const, stage: '長生' as const, context: '月柱' },
+    ];
+    for (const term of cases) {
+      const html = renderToString(<TermMeaningModal term={term} onClose={() => {}} />);
+      assertCleanHtml(html, 'term-modal');
+    }
   });
 });

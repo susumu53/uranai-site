@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ELEMENT_INFO,
   ELEMENTS,
@@ -12,12 +13,15 @@ import {
 } from '../engine/shichu/constants';
 import type { ShichuResult, Pillar } from '../engine/shichu/calculator';
 import { FiveElementChart } from './FiveElementChart';
+import { TermMeaningModal, type SelectedTerm } from './TermMeaningModal';
 
 interface ShichuViewProps {
   shichu: ShichuResult;
 }
 
 export function ShichuView({ shichu }: ShichuViewProps) {
+  const [selectedTerm, setSelectedTerm] = useState<SelectedTerm | null>(null);
+
   // 伝統的な右から左（年→月→日→時）の並び
   const columns: Array<{ label: Pillar['label']; pillar: Pillar | null }> = [
     { label: '時柱', pillar: shichu.hourPillar },
@@ -67,9 +71,13 @@ export function ShichuView({ shichu }: ShichuViewProps) {
           <div>
             <h2 className="section-heading">命式表（年・月・日・時柱）</h2>
             <p className="section-sub">
-              太陽黄経に基づく節入り（{shichu.jieName}）を基準に算出した命式表です。各列・各行の下に<strong>それぞれの意味の目安</strong>を添えています。
+              太陽黄経に基づく節入り（{shichu.jieName}）を基準に算出した命式表です。
               {shichu.threePillarMode && ' 出生時刻が未設定のため、時柱を除いた三柱推命で算出しています。'}
             </p>
+            <div className="term-hint no-print">
+              <span aria-hidden="true" style={{ color: 'var(--vermilion)' }}>※</span>
+              点線付きの「<strong>干支・五行・通変星・十二運</strong>」をクリックすると詳しい意味が開きます。
+            </div>
 
             <div className="table-scroll">
               <table className="meishiki-table">
@@ -81,8 +89,29 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                     </th>
                     {columns.map((col) => (
                       <th key={col.label}>
-                        {col.label}
-                        <span className="th-sub">{PILLAR_MEANINGS[col.label].short}</span>
+                        {col.pillar ? (
+                          <button
+                            type="button"
+                            className="term-trigger"
+                            onClick={() =>
+                              setSelectedTerm({
+                                kind: 'kanshi',
+                                stem: col.pillar!.stem,
+                                branch: col.pillar!.branch,
+                                context: `${col.label}（${PILLAR_MEANINGS[col.label].short}）`,
+                              })
+                            }
+                            aria-label={`${col.label}の干支「${col.pillar.stem}${col.pillar.branch}」の意味を表示`}
+                          >
+                            <span>{col.label}</span>
+                            <span className="th-sub">{PILLAR_MEANINGS[col.label].short}</span>
+                          </button>
+                        ) : (
+                          <>
+                            {col.label}
+                            <span className="th-sub">{PILLAR_MEANINGS[col.label].short}</span>
+                          </>
+                        )}
                       </th>
                     ))}
                   </tr>
@@ -96,7 +125,18 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                     {columns.map((col) => (
                       <td key={col.label}>
                         {col.pillar ? (
-                          <>
+                          <button
+                            type="button"
+                            className="term-trigger"
+                            onClick={() =>
+                              setSelectedTerm({
+                                kind: 'tenGod',
+                                tenGod: col.pillar!.tenGod,
+                                context: `${col.label}・天干`,
+                              })
+                            }
+                            aria-label={`通変星「${col.pillar.tenGod}」の意味を表示`}
+                          >
                             <strong
                               style={{
                                 color:
@@ -110,7 +150,7 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                             <span className="pillar-meta">
                               {TEN_GOD_INFO[col.pillar.tenGod].short}
                             </span>
-                          </>
+                          </button>
                         ) : (
                           <span className="pillar-unknown">不明</span>
                         )}
@@ -125,17 +165,49 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                     {columns.map((col) => (
                       <td key={col.label}>
                         {col.pillar ? (
-                          <>
-                            <span
-                              className="pillar-kanji"
-                              style={{ color: ELEMENT_INFO[col.pillar.stemElement].color }}
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                            <button
+                              type="button"
+                              className="term-trigger"
+                              onClick={() =>
+                                setSelectedTerm({
+                                  kind: 'stem',
+                                  stem: col.pillar!.stem,
+                                  context: `${col.label}・天干`,
+                                })
+                              }
+                              aria-label={`天干「${col.pillar.stem}」の意味を表示`}
                             >
-                              {col.pillar.stem}
-                            </span>
+                              <span
+                                className="pillar-kanji"
+                                style={{ color: ELEMENT_INFO[col.pillar.stemElement].color }}
+                              >
+                                {col.pillar.stem}
+                              </span>
+                            </button>
                             <span className="pillar-meta">
-                              {col.pillar.stemReading}・{col.pillar.stemElement}
+                              {col.pillar.stemReading}・
+                              <button
+                                type="button"
+                                className="term-trigger term-trigger--inline"
+                                style={{
+                                  color: ELEMENT_INFO[col.pillar.stemElement].color,
+                                  fontWeight: 700,
+                                  fontSize: '0.72rem',
+                                }}
+                                onClick={() =>
+                                  setSelectedTerm({
+                                    kind: 'element',
+                                    element: col.pillar!.stemElement,
+                                    context: `${col.label}・天干「${col.pillar!.stem}」の五行`,
+                                  })
+                                }
+                                aria-label={`五行「${col.pillar.stemElement}」の意味を表示`}
+                              >
+                                {col.pillar.stemElement}
+                              </button>
                             </span>
-                          </>
+                          </div>
                         ) : (
                           <span className="pillar-unknown">時柱不明</span>
                         )}
@@ -150,17 +222,49 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                     {columns.map((col) => (
                       <td key={col.label}>
                         {col.pillar ? (
-                          <>
-                            <span
-                              className="pillar-kanji"
-                              style={{ color: ELEMENT_INFO[col.pillar.branchElement].color }}
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                            <button
+                              type="button"
+                              className="term-trigger"
+                              onClick={() =>
+                                setSelectedTerm({
+                                  kind: 'branch',
+                                  branch: col.pillar!.branch,
+                                  context: `${col.label}・地支`,
+                                })
+                              }
+                              aria-label={`地支「${col.pillar.branch}」の意味を表示`}
                             >
-                              {col.pillar.branch}
-                            </span>
+                              <span
+                                className="pillar-kanji"
+                                style={{ color: ELEMENT_INFO[col.pillar.branchElement].color }}
+                              >
+                                {col.pillar.branch}
+                              </span>
+                            </button>
                             <span className="pillar-meta">
-                              {col.pillar.branchReading}・{col.pillar.branchElement}
+                              {col.pillar.branchReading}・
+                              <button
+                                type="button"
+                                className="term-trigger term-trigger--inline"
+                                style={{
+                                  color: ELEMENT_INFO[col.pillar.branchElement].color,
+                                  fontWeight: 700,
+                                  fontSize: '0.72rem',
+                                }}
+                                onClick={() =>
+                                  setSelectedTerm({
+                                    kind: 'element',
+                                    element: col.pillar!.branchElement,
+                                    context: `${col.label}・地支「${col.pillar!.branch}」の五行`,
+                                  })
+                                }
+                                aria-label={`五行「${col.pillar.branchElement}」の意味を表示`}
+                              >
+                                {col.pillar.branchElement}
+                              </button>
                             </span>
-                          </>
+                          </div>
                         ) : (
                           <span className="pillar-unknown">（三柱鑑定）</span>
                         )}
@@ -175,10 +279,30 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                     {columns.map((col) => (
                       <td key={col.label}>
                         {col.pillar ? (
-                          <span>
-                            {col.pillar.hiddenStems.join('・')}
+                          <div>
+                            <div style={{ display: 'inline-flex', gap: 3, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+                              {col.pillar.hiddenStems.map((hs, idx) => (
+                                <span key={`${hs}-${idx}`}>
+                                  <button
+                                    type="button"
+                                    className="term-trigger term-trigger--inline"
+                                    onClick={() =>
+                                      setSelectedTerm({
+                                        kind: 'stem',
+                                        stem: hs,
+                                        context: `${col.label}・蔵干${hs === col.pillar!.mainHiddenStem ? '（本気）' : ''}`,
+                                      })
+                                    }
+                                    aria-label={`蔵干「${hs}」の意味を表示`}
+                                  >
+                                    {hs}
+                                  </button>
+                                  {idx < col.pillar!.hiddenStems.length - 1 && '・'}
+                                </span>
+                              ))}
+                            </div>
                             <span className="pillar-meta">本気：{col.pillar.mainHiddenStem}</span>
-                          </span>
+                          </div>
                         ) : (
                           <span className="pillar-unknown">—</span>
                         )}
@@ -193,14 +317,25 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                     {columns.map((col) => (
                       <td key={col.label}>
                         {col.pillar ? (
-                          <>
+                          <button
+                            type="button"
+                            className="term-trigger"
+                            onClick={() =>
+                              setSelectedTerm({
+                                kind: 'tenGod',
+                                tenGod: col.pillar!.hiddenTenGod,
+                                context: col.label === '月柱' ? '月柱・蔵干（中心星）' : `${col.label}・蔵干`,
+                              })
+                            }
+                            aria-label={`蔵干通変星「${col.pillar.hiddenTenGod}」の意味を表示`}
+                          >
                             <strong style={{ color: 'var(--indigo)' }}>
                               {col.pillar.hiddenTenGod}
                             </strong>
                             <span className="pillar-meta">
                               {TEN_GOD_INFO[col.pillar.hiddenTenGod].short}
                             </span>
-                          </>
+                          </button>
                         ) : (
                           <span className="pillar-unknown">—</span>
                         )}
@@ -215,12 +350,23 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                     {columns.map((col) => (
                       <td key={col.label}>
                         {col.pillar ? (
-                          <>
+                          <button
+                            type="button"
+                            className="term-trigger"
+                            onClick={() =>
+                              setSelectedTerm({
+                                kind: 'twelveStage',
+                                stage: col.pillar!.twelveStage,
+                                context: col.label,
+                              })
+                            }
+                            aria-label={`十二運「${col.pillar.twelveStage}」の意味を表示`}
+                          >
                             <strong>{col.pillar.twelveStage}</strong>
                             <span className="pillar-meta">
                               {TWELVE_STAGE_INFO[col.pillar.twelveStage].short}
                             </span>
-                          </>
+                          </button>
                         ) : (
                           <span className="pillar-unknown">—</span>
                         )}
@@ -238,21 +384,79 @@ export function ShichuView({ shichu }: ShichuViewProps) {
               </span>
               <span>
                 <strong>日主：</strong>
-                {shichu.dayPillar.stem}（{shichu.dayMasterProfile.symbol}・{shichu.dayMasterProfile.element}の{shichu.dayMasterProfile.polarity}）
+                <button
+                  type="button"
+                  className="term-trigger term-trigger--inline"
+                  style={{ fontWeight: 700 }}
+                  onClick={() =>
+                    setSelectedTerm({
+                      kind: 'stem',
+                      stem: shichu.dayPillar.stem,
+                      context: '日主（あなた自身）',
+                    })
+                  }
+                >
+                  {shichu.dayPillar.stem}（{shichu.dayMasterProfile.symbol}）
+                </button>
+                ・
+                <button
+                  type="button"
+                  className="term-trigger term-trigger--inline"
+                  style={{ color: ELEMENT_INFO[shichu.dayMasterProfile.element].color, fontWeight: 700 }}
+                  onClick={() =>
+                    setSelectedTerm({
+                      kind: 'element',
+                      element: shichu.dayMasterProfile.element,
+                      context: '日主の五行',
+                    })
+                  }
+                >
+                  {shichu.dayMasterProfile.element}
+                </button>
+                の{shichu.dayMasterProfile.polarity}
               </span>
               <span>
                 <strong>中心星：</strong>
-                {shichu.mainStar}（{shichu.mainStarInfo.short}）
+                <button
+                  type="button"
+                  className="term-trigger term-trigger--inline"
+                  style={{ fontWeight: 700, color: 'var(--indigo)' }}
+                  onClick={() =>
+                    setSelectedTerm({
+                      kind: 'tenGod',
+                      tenGod: shichu.mainStar,
+                      context: '中心星（月柱・蔵干）',
+                    })
+                  }
+                >
+                  {shichu.mainStar}（{shichu.mainStarInfo.short}）
+                </button>
               </span>
               <span>
                 <strong>空亡（天中殺）：</strong>
-                <span style={{ color: 'var(--vermilion)', fontWeight: 700 }}>
-                  {shichu.emptyBranches[0]}・{shichu.emptyBranches[1]}
-                </span>
+                {shichu.emptyBranches.map((eb, i) => (
+                  <span key={eb}>
+                    <button
+                      type="button"
+                      className="term-trigger term-trigger--inline"
+                      style={{ color: 'var(--vermilion)', fontWeight: 700 }}
+                      onClick={() =>
+                        setSelectedTerm({
+                          kind: 'branch',
+                          branch: eb,
+                          context: '空亡（天中殺）の干支',
+                        })
+                      }
+                    >
+                      {eb}
+                    </button>
+                    {i === 0 && '・'}
+                  </span>
+                ))}
               </span>
             </div>
 
-            {/* ===== 新設：あなたの命式に出てくる星の意味 ===== */}
+            {/* ===== あなたの命式に出てくる星の意味 ===== */}
             <div style={{ marginTop: 26 }}>
               <h3 className="section-heading">あなたの命式に出てくる星の意味</h3>
               <p className="section-sub">
@@ -273,13 +477,25 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                       </div>
                       <div className="star-guide-card__value">
                         {p ? (
-                          <span>
+                          <button
+                            type="button"
+                            className="term-trigger term-trigger--inline"
+                            style={{ fontWeight: 700 }}
+                            onClick={() =>
+                              setSelectedTerm({
+                                kind: 'kanshi',
+                                stem: p.stem,
+                                branch: p.branch,
+                                context: `${label}（${m.short}）`,
+                              })
+                            }
+                          >
                             {p.stem}
                             {p.branch}
-                            <span className="muted-note" style={{ fontSize: '0.78rem', marginLeft: 6 }}>
+                            <span className="muted-note" style={{ fontSize: '0.78rem', marginLeft: 4 }}>
                               （{m.short}）
                             </span>
-                          </span>
+                          </button>
                         ) : (
                           <span className="muted-note" style={{ fontSize: '0.88rem' }}>
                             不明（{m.short}）
@@ -304,12 +520,23 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                       className={`star-guide-card ${isMain ? 'star-guide-card--accent' : ''}`}
                     >
                       <div className="star-guide-card__head">
-                        <strong>
-                          {star}
-                          <span className="muted-note" style={{ fontSize: '0.78rem', marginLeft: 6 }}>
+                        <button
+                          type="button"
+                          className="term-trigger term-trigger--inline"
+                          style={{ fontWeight: 700 }}
+                          onClick={() =>
+                            setSelectedTerm({
+                              kind: 'tenGod',
+                              tenGod: star,
+                              context: places.join('・'),
+                            })
+                          }
+                        >
+                          <strong>{star}</strong>
+                          <span className="muted-note" style={{ fontSize: '0.78rem', marginLeft: 4 }}>
                             {info.short}
                           </span>
-                        </strong>
+                        </button>
                         {isMain && <span className="pill pill--vermilion">中心星</span>}
                       </div>
                       <div className="star-guide-card__tags">
@@ -334,12 +561,23 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                   return (
                     <div key={stage} className="star-guide-card">
                       <div className="star-guide-card__head">
-                        <strong>
-                          {stage}
-                          <span className="muted-note" style={{ fontSize: '0.78rem', marginLeft: 6 }}>
+                        <button
+                          type="button"
+                          className="term-trigger term-trigger--inline"
+                          style={{ fontWeight: 700 }}
+                          onClick={() =>
+                            setSelectedTerm({
+                              kind: 'twelveStage',
+                              stage,
+                              context: places.join('・'),
+                            })
+                          }
+                        >
+                          <strong>{stage}</strong>
+                          <span className="muted-note" style={{ fontSize: '0.78rem', marginLeft: 4 }}>
                             {info.short}
                           </span>
-                        </strong>
+                        </button>
                         <span className="pill">勢い {info.energy}/12</span>
                       </div>
                       <div className="star-guide-card__tags">
@@ -377,6 +615,9 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                 ratios={shichu.elementRatios}
                 strongElements={shichu.strongElements}
                 weakElements={shichu.weakElements}
+                onSelectElement={(el) =>
+                  setSelectedTerm({ kind: 'element', element: el, context: '命式の五行バランス' })
+                }
               />
             </div>
 
@@ -426,9 +667,13 @@ export function ShichuView({ shichu }: ShichuViewProps) {
               <strong>大運とは</strong>、人生の中でおよそ10年ごとに切り替わる「大きな季節（環境・テーマの移り変わり）」です。
               <strong>立運年齢</strong>は最初の切り替わり時期、<strong>順行・逆行</strong>は月柱からどの向きへ干支を進めるかを表します。
             </p>
+            <div className="term-hint no-print">
+              <span aria-hidden="true" style={{ color: 'var(--vermilion)' }}>※</span>
+              表の中の「<strong>干支・五行・通変星・十二運</strong>」をクリックすると意味が表示されます。
+            </div>
             {shichu.dayun ? (
               <>
-                <p className="section-sub" style={{ marginTop: -6 }}>
+                <p className="section-sub" style={{ marginTop: -2 }}>
                   あなたの設定：<strong>{shichu.dayun.directionLabel}大運</strong> ／ 立運年齢：
                   <strong>{shichu.dayun.startAge}歳</strong>（現在の年代を朱色で強調表示）
                 </p>
@@ -445,31 +690,93 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                       </tr>
                     </thead>
                     <tbody>
-                      {shichu.dayun.periods.map((p) => (
-                        <tr key={p.startAge} className={p.isCurrent ? 'is-current' : ''}>
-                          <td style={{ whiteSpace: 'nowrap' }}>
-                            {p.startAge}〜{p.endAge}歳
-                            {p.isCurrent && (
-                              <span className="pill pill--vermilion" style={{ marginLeft: 6 }}>
-                                現在
-                              </span>
-                            )}
-                          </td>
-                          <td style={{ fontWeight: 700, fontSize: '1.05rem', whiteSpace: 'nowrap' }}>
-                            {p.stem}
-                            {p.branch}
-                          </td>
-                          <td style={{ color: ELEMENT_INFO[p.element].color, fontWeight: 700 }}>
-                            {p.element}
-                          </td>
-                          <td style={{ whiteSpace: 'nowrap' }}>{p.tenGod}</td>
-                          <td style={{ whiteSpace: 'nowrap' }}>{p.twelveStage}</td>
-                          <td className="fortune-meaning-cell">
-                            {TEN_GOD_INFO[p.tenGod].short}（{TEN_GOD_INFO[p.tenGod].theme}）／{' '}
-                            {TWELVE_STAGE_INFO[p.twelveStage].short}
-                          </td>
-                        </tr>
-                      ))}
+                      {shichu.dayun.periods.map((p) => {
+                        const ctx = `大運 ${p.startAge}〜${p.endAge}歳`;
+                        return (
+                          <tr key={p.startAge} className={p.isCurrent ? 'is-current' : ''}>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              {p.startAge}〜{p.endAge}歳
+                              {p.isCurrent && (
+                                <span className="pill pill--vermilion" style={{ marginLeft: 6 }}>
+                                  現在
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              <button
+                                type="button"
+                                className="term-trigger term-trigger--inline"
+                                style={{ fontWeight: 700, fontSize: '1.05rem' }}
+                                onClick={() =>
+                                  setSelectedTerm({
+                                    kind: 'kanshi',
+                                    stem: p.stem,
+                                    branch: p.branch,
+                                    context: ctx,
+                                  })
+                                }
+                                aria-label={`${ctx}の干支「${p.stem}${p.branch}」の意味を表示`}
+                              >
+                                {p.stem}
+                                {p.branch}
+                              </button>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="term-trigger term-trigger--inline"
+                                style={{ color: ELEMENT_INFO[p.element].color, fontWeight: 700 }}
+                                onClick={() =>
+                                  setSelectedTerm({
+                                    kind: 'element',
+                                    element: p.element,
+                                    context: ctx,
+                                  })
+                                }
+                                aria-label={`${ctx}の五行「${p.element}」の意味を表示`}
+                              >
+                                {p.element}
+                              </button>
+                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              <button
+                                type="button"
+                                className="term-trigger term-trigger--inline"
+                                onClick={() =>
+                                  setSelectedTerm({
+                                    kind: 'tenGod',
+                                    tenGod: p.tenGod,
+                                    context: ctx,
+                                  })
+                                }
+                                aria-label={`${ctx}の通変星「${p.tenGod}」の意味を表示`}
+                              >
+                                {p.tenGod}
+                              </button>
+                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              <button
+                                type="button"
+                                className="term-trigger term-trigger--inline"
+                                onClick={() =>
+                                  setSelectedTerm({
+                                    kind: 'twelveStage',
+                                    stage: p.twelveStage,
+                                    context: ctx,
+                                  })
+                                }
+                                aria-label={`${ctx}の十二運「${p.twelveStage}」の意味を表示`}
+                              >
+                                {p.twelveStage}
+                              </button>
+                            </td>
+                            <td className="fortune-meaning-cell">
+                              {TEN_GOD_INFO[p.tenGod].short}（{TEN_GOD_INFO[p.tenGod].theme}）／{' '}
+                              {TWELVE_STAGE_INFO[p.twelveStage].short}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -499,43 +806,105 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {shichu.nenun.map((n) => (
-                    <tr key={n.year} className={n.isCurrentYear ? 'is-current' : ''}>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        {n.year}年（{n.age}歳）
-                        {n.isCurrentYear && (
-                          <span className="pill pill--indigo" style={{ marginLeft: 6 }}>
-                            今年
-                          </span>
-                        )}
-                      </td>
-                      <td style={{ fontWeight: 700, fontSize: '1.05rem', whiteSpace: 'nowrap' }}>
-                        {n.stem}
-                        {n.branch}
-                      </td>
-                      <td style={{ color: ELEMENT_INFO[n.element].color, fontWeight: 700 }}>
-                        {n.element}
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{n.tenGod}</td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{n.twelveStage}</td>
-                      <td className="fortune-meaning-cell">
-                        {TEN_GOD_INFO[n.tenGod].short}（{TEN_GOD_INFO[n.tenGod].theme}）／{' '}
-                        {TWELVE_STAGE_INFO[n.twelveStage].short}
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        {n.isKuubou ? (
-                          <span className="pill pill--vermilion">空亡年・基盤整備</span>
-                        ) : (
-                          <span className="muted-note">通常年</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {shichu.nenun.map((n) => {
+                    const ctx = `年運 ${n.year}年（${n.age}歳）`;
+                    return (
+                      <tr key={n.year} className={n.isCurrentYear ? 'is-current' : ''}>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          {n.year}年（{n.age}歳）
+                          {n.isCurrentYear && (
+                            <span className="pill pill--indigo" style={{ marginLeft: 6 }}>
+                              今年
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <button
+                            type="button"
+                            className="term-trigger term-trigger--inline"
+                            style={{ fontWeight: 700, fontSize: '1.05rem' }}
+                            onClick={() =>
+                              setSelectedTerm({
+                                kind: 'kanshi',
+                                stem: n.stem,
+                                branch: n.branch,
+                                context: ctx,
+                              })
+                            }
+                            aria-label={`${ctx}の干支「${n.stem}${n.branch}」の意味を表示`}
+                          >
+                            {n.stem}
+                            {n.branch}
+                          </button>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="term-trigger term-trigger--inline"
+                            style={{ color: ELEMENT_INFO[n.element].color, fontWeight: 700 }}
+                            onClick={() =>
+                              setSelectedTerm({
+                                kind: 'element',
+                                element: n.element,
+                                context: ctx,
+                              })
+                            }
+                            aria-label={`${ctx}の五行「${n.element}」の意味を表示`}
+                          >
+                            {n.element}
+                          </button>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <button
+                            type="button"
+                            className="term-trigger term-trigger--inline"
+                            onClick={() =>
+                              setSelectedTerm({
+                                kind: 'tenGod',
+                                tenGod: n.tenGod,
+                                context: ctx,
+                              })
+                            }
+                            aria-label={`${ctx}の通変星「${n.tenGod}」の意味を表示`}
+                          >
+                            {n.tenGod}
+                          </button>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <button
+                            type="button"
+                            className="term-trigger term-trigger--inline"
+                            onClick={() =>
+                              setSelectedTerm({
+                                kind: 'twelveStage',
+                                stage: n.twelveStage,
+                                context: ctx,
+                              })
+                            }
+                            aria-label={`${ctx}の十二運「${n.twelveStage}」の意味を表示`}
+                          >
+                            {n.twelveStage}
+                          </button>
+                        </td>
+                        <td className="fortune-meaning-cell">
+                          {TEN_GOD_INFO[n.tenGod].short}（{TEN_GOD_INFO[n.tenGod].theme}）／{' '}
+                          {TWELVE_STAGE_INFO[n.twelveStage].short}
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          {n.isKuubou ? (
+                            <span className="pill pill--vermilion">空亡年・基盤整備</span>
+                          ) : (
+                            <span className="muted-note">通常年</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
 
-            {/* ===== 新設：折りたたみ用語・星一覧ガイド ===== */}
+            {/* ===== 折りたたみ用語・星一覧ガイド ===== */}
             <details className="glossary-details no-print">
               <summary className="glossary-summary">
                 <span>四柱推命 用語・星一覧ガイド（タップで開く）</span>
@@ -637,6 +1006,8 @@ export function ShichuView({ shichu }: ShichuViewProps) {
           </div>
         </div>
       </article>
+
+      <TermMeaningModal term={selectedTerm} onClose={() => setSelectedTerm(null)} />
     </div>
   );
 }
