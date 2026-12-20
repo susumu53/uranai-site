@@ -17,8 +17,8 @@ export const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'compatibility', label: '相性診断' },
 ];
 
-const ROW_TOP = TABS.slice(0, 4);
-const ROW_BOTTOM = TABS.slice(4);
+const FEATURED_TAB = TABS.find((t) => t.id === 'business')!;
+const STANDARD_TABS = TABS.filter((t) => t.id !== 'business');
 
 interface TabNavProps {
   activeTab: TabId;
@@ -26,6 +26,8 @@ interface TabNavProps {
 }
 
 export function TabNav({ activeTab, onChange }: TabNavProps) {
+  const isFeaturedActive = activeTab === FEATURED_TAB.id;
+
   const renderButton = (tab: (typeof TABS)[number]) => (
     <button
       key={tab.id}
@@ -41,8 +43,25 @@ export function TabNav({ activeTab, onChange }: TabNavProps) {
 
   return (
     <nav className="tab-nav no-print" aria-label="鑑定メニュー">
-      <div className="tab-nav__row tab-nav__row--4">{ROW_TOP.map(renderButton)}</div>
-      <div className="tab-nav__row tab-nav__row--3">{ROW_BOTTOM.map(renderButton)}</div>
+      <div className="tab-nav__row tab-nav__row--featured">
+        <button
+          key={FEATURED_TAB.id}
+          type="button"
+          role="tab"
+          aria-selected={isFeaturedActive}
+          className={`tab-nav__btn tab-nav__btn--featured ${
+            isFeaturedActive ? 'tab-nav__btn--active' : ''
+          }`}
+          onClick={() => onChange(FEATURED_TAB.id)}
+        >
+          <span className="tab-nav__featured-badge">特化鑑定</span>
+          <span className="tab-nav__featured-title">{FEATURED_TAB.label}</span>
+          <span className="tab-nav__featured-sub">
+            財の五行・攻め時守り時・東証全上場3,696社 相性銘柄
+          </span>
+        </button>
+      </div>
+      <div className="tab-nav__row tab-nav__row--grid6">{STANDARD_TABS.map(renderButton)}</div>
     </nav>
   );
 }

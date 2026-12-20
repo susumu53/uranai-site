@@ -600,7 +600,7 @@ p {
   border-radius: var(--radius-sm);
 }
 
-/* ===== タブナビゲーション（2段構成） ===== */
+/* ===== タブナビゲーション（金運・ビジネス特設1段＋2段3列構成） ===== */
 .tab-nav {
   display: flex;
   flex-direction: column;
@@ -615,17 +615,16 @@ p {
   gap: 8px;
 }
 
-.tab-nav__row--4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.tab-nav__row--featured {
+  grid-template-columns: 1fr;
 }
 
-.tab-nav__row--3 {
+.tab-nav__row--grid6 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 @media (max-width: 560px) {
-  .tab-nav__row--4,
-  .tab-nav__row--3 {
+  .tab-nav__row--grid6 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -642,7 +641,7 @@ p {
   color: var(--ink-secondary);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    box-shadow 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -660,6 +659,84 @@ p {
   border-top: 3px solid var(--vermilion);
   color: var(--ink);
   box-shadow: 0 2px 6px rgba(30, 27, 24, 0.08);
+}
+
+/* 金運・ビジネス 特設1段ボタン */
+.tab-nav__btn--featured {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 14px 18px;
+  white-space: normal;
+  overflow: visible;
+  background: linear-gradient(135deg, #fcf5e3 0%, #f1e1bc 55%, #f8edd3 100%);
+  border: 1.5px solid var(--gold);
+  border-left: 5px solid var(--vermilion);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(154, 123, 72, 0.18);
+}
+
+.tab-nav__btn--featured:hover {
+  background: linear-gradient(135deg, #fdf8ea 0%, #f5e6c5 55%, #fcf1d8 100%);
+  border-color: var(--vermilion);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(180, 58, 42, 0.18);
+  transform: translateY(-1px);
+}
+
+.tab-nav__btn--featured.tab-nav__btn--active {
+  background: linear-gradient(135deg, var(--vermilion) 0%, #8f291c 100%);
+  border-color: var(--vermilion);
+  border-top: 3px solid var(--gold-light);
+  border-left: 5px solid var(--gold-light);
+  color: #fdfbf6;
+  box-shadow: 0 4px 14px rgba(180, 58, 42, 0.28);
+}
+
+.tab-nav__featured-badge {
+  display: inline-block;
+  background-color: var(--vermilion);
+  color: #fdfbf6;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 2px;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+}
+
+.tab-nav__btn--featured.tab-nav__btn--active .tab-nav__featured-badge {
+  background-color: #fdfbf6;
+  color: var(--vermilion);
+}
+
+.tab-nav__featured-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.tab-nav__featured-sub {
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--ink-secondary);
+}
+
+.tab-nav__btn--featured.tab-nav__btn--active .tab-nav__featured-sub {
+  color: rgba(253, 251, 246, 0.92);
+}
+
+@media (max-width: 560px) {
+  .tab-nav__btn--featured {
+    padding: 12px 12px;
+  }
+
+  .tab-nav__featured-sub {
+    font-size: 0.74rem;
+  }
 }
 
 /* ===== 共通タイポ・セクション ===== */

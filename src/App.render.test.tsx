@@ -61,6 +61,9 @@ describe('React SSR smoke tests', () => {
     expect(html).toContain('aria-label="生月"');
     expect(html).toContain('aria-label="生日"');
     expect(html).toContain('<select');
+    expect(html).toContain('tab-nav__row--featured');
+    expect(html).toContain('tab-nav__btn--featured');
+    expect(html).toContain('tab-nav__row--grid6');
   });
 
   it('renders CombinedView cleanly', () => {
