@@ -22,6 +22,17 @@ export function Footer() {
             </a>{' '}
             の公開データ（CC BY-SA 4.0）をもとに作成しています（一部、人名用異体字を補完）。
           </p>
+          <p>
+            東証上場銘柄一覧データは{' '}
+            <a
+              href="https://www.jpx.co.jp/markets/statistics-equities/misc/01.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              日本取引所グループ（JPX）公式サイト
+            </a>{' '}
+            公開の「東証上場銘柄一覧」をもとに生成しています。株式相性機能は占術エンタメであり投資助言ではありません。
+          </p>
         </div>
       </div>
     </footer>

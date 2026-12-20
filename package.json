@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "gen:kanji": "node scripts/generate-kanji-strokes.mjs"
+    "gen:kanji": "node scripts/generate-kanji-strokes.mjs",
+    "gen:stocks": "node scripts/update-jpx-stocks.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

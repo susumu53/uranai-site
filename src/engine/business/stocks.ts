@@ -5,12 +5,15 @@ import {
   type CoreTenGod,
   type ElementSectorInfo,
   type StockCatalogItem,
+  type StockMarket,
 } from '../../data/stockCatalog';
+import { getKaku81, type LuckRank } from '../../data/kaku81';
 import { ELEMENTS, generates, type Element } from '../shichu/constants';
 import type { ShichuResult } from '../shichu/calculator';
-import type { KanjiMode } from '../seimei/strokes';
-import type { LuckRank } from '../../data/kaku81';
+import { strokesToElement } from '../seimei/calculator';
+import { analyzeCharacters, type KanjiMode } from '../seimei/strokes';
 import {
+  WEALTH_LUCK_NUMBERS,
   analyzeBusinessName,
   calculateBusinessFortune,
   type BusinessNameResult,
@@ -44,6 +47,8 @@ export interface InvestmentStyleProfile {
 }
 
 export interface StockCompatibilityResult {
+  totalUniverseCount: number;
+  marketCounts: Record<StockMarket, number>;
   wealthElement: Element;
   wealthSector: ElementSectorInfo;
   supportElement: Element;
@@ -185,7 +190,8 @@ function extractHiddenTenGodProfiles(shichu: ShichuResult): HiddenTenGodStockPro
 
 export function calculateStockCompatibility(
   shichu: ShichuResult,
-  kanjiMode: KanjiMode
+  kanjiMode: KanjiMode,
+  universe: readonly StockCatalogItem[] = STOCK_CATALOG
 ): StockCompatibilityResult {
   const biz = calculateBusinessFortune(shichu, null);
   const wealthElement = biz.wealthElement;
@@ -193,8 +199,26 @@ export function calculateStockCompatibility(
   const currentStance = biz.yearlyPlan[0]?.stance ?? '種まき・企画期';
   const hiddenTenGodProfiles = extractHiddenTenGodProfiles(shichu);
 
-  const evaluated: EvaluatedStock[] = STOCK_CATALOG.map((stock) => {
-    const nameEval = analyzeBusinessName(stock.strokeName, kanjiMode, shichu);
+  const marketCounts: Record<StockMarket, number> = {
+    プライム: 0,
+    スタンダード: 0,
+    グロース: 0,
+  };
+
+  const evaluated: EvaluatedStock[] = universe.map((stock) => {
+    const market: StockMarket = stock.market ?? 'プライム';
+    marketCounts[market] += 1;
+
+    // 3,696社高速スコアリングのため、文字画数→81数霊→五行を直接計算
+    const chars = analyzeCharacters(stock.strokeName, {
+      mode: kanjiMode,
+      includeSymbols: false,
+    });
+    const nameStrokes = Math.max(1, chars.reduce((s, c) => s + c.strokes, 0));
+    const totalKaku = getKaku81(nameStrokes);
+    const nameElement = strokesToElement(nameStrokes);
+    const isWealthLuckNumber = WEALTH_LUCK_NUMBERS.has(totalKaku.number);
+
     const isWealthElem = stock.element === wealthElement;
     const isSupportElem = stock.element === supportElement;
     const matchTag: EvaluatedStock['matchTag'] = isWealthElem
@@ -216,8 +240,8 @@ export function calculateStockCompatibility(
       44 +
         hiddenStarBonus +
         (isWealthElem ? 16 : isSupportElem ? 10 : 0) +
-        (nameEval.isWealthLuckNumber ? 10 : 2) +
-        (nameEval.totalKaku.rank === '大吉' ? 6 : nameEval.totalKaku.rank === '中吉' ? 4 : 0)
+        (isWealthLuckNumber ? 10 : 2) +
+        (totalKaku.rank === '大吉' ? 6 : totalKaku.rank === '中吉' ? 4 : 0)
     );
 
     const reasonParts: string[] = [];
@@ -236,16 +260,15 @@ export function calculateStockCompatibility(
     } else if (isSupportElem) {
       reasonParts.push(`「補完五行（${supportElement}）」一致`);
     }
-    reasonParts.push(
-      `社名${nameEval.totalStrokes}画（${nameEval.totalKaku.rank}）`
-    );
+    reasonParts.push(`社名${nameStrokes}画（${totalKaku.rank}）`);
 
     return {
       ...stock,
-      nameStrokes: nameEval.totalStrokes,
-      nameRank: nameEval.totalKaku.rank,
-      nameElement: nameEval.primaryElement,
-      isWealthLuckNumber: nameEval.isWealthLuckNumber,
+      market,
+      nameStrokes,
+      nameRank: totalKaku.rank,
+      nameElement,
+      isWealthLuckNumber,
       matchedHiddenStars,
       matchScore,
       matchTag,
@@ -253,10 +276,17 @@ export function calculateStockCompatibility(
     };
   });
 
-  const byScore = (a: EvaluatedStock, b: EvaluatedStock) => b.matchScore - a.matchScore;
-  const allSorted = [...evaluated].sort(byScore);
+  // 同点時は TOPIX 規模・代表企業が見やすく上位に並ぶよう sizeRank 降順で整列
+  const byScoreThenSize = (a: EvaluatedStock, b: EvaluatedStock) => {
+    if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+    return (b.sizeRank ?? 1) - (a.sizeRank ?? 1);
+  };
+
+  const allSorted = [...evaluated].sort(byScoreThenSize);
 
   return {
+    totalUniverseCount: universe.length,
+    marketCounts,
     wealthElement,
     wealthSector: ELEMENT_SECTORS[wealthElement],
     supportElement,
@@ -265,8 +295,8 @@ export function calculateStockCompatibility(
     investmentStyle: getInvestmentStyle(biz.archetype.id, currentStance),
     combinedTopStocks: allSorted.slice(0, 12),
     hiddenStarStocks: allSorted.filter((s) => s.matchedHiddenStars.length > 0).slice(0, 12),
-    wealthSectorStocks: evaluated.filter((s) => s.element === wealthElement).sort(byScore),
-    supportSectorStocks: evaluated.filter((s) => s.element === supportElement).sort(byScore),
+    wealthSectorStocks: evaluated.filter((s) => s.element === wealthElement).sort(byScoreThenSize),
+    supportSectorStocks: evaluated.filter((s) => s.element === supportElement).sort(byScoreThenSize),
     allStocks: allSorted,
   };
 }

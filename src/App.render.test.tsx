@@ -186,12 +186,15 @@ describe('React SSR smoke tests', () => {
     expect(withSeimei).toContain('攻め時・守り時');
     expect(withSeimei).toContain('屋号・ビジネスネーム・サービス名 鑑定');
     expect(withSeimei).toContain('本名（姓名判断）からの見立て');
-    expect(withSeimei).toContain('五行相性セクター ＆ 参考株式銘柄');
+    expect(withSeimei).toContain('五行相性セクター ＆ 東証全上場銘柄 相性鑑定');
     expect(withSeimei).toContain('投資スタイル適性');
     expect(withSeimei).toContain('免責事項');
     expect(withSeimei).toContain('気になる企業名・銘柄名の画数＆相性占い');
     expect(withSeimei).toContain('あなたの蔵干通変星からみた相性銘柄の傾向');
     expect(withSeimei).toContain('総合おすすめ');
+    expect(withSeimei).toContain('全市場');
+    expect(withSeimei).toContain('大吉画数');
+    expect(withSeimei).toContain('別の相性銘柄をピックアップ');
 
     const withoutSeimei = renderToString(
       <BusinessView shichu={sampleShichu3} seimei={null} kanjiMode="shinjitai" />

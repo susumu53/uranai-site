@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ELEMENT_INFO,
   TEN_GOD_INFO,
@@ -7,6 +7,8 @@ import {
 import type { ShichuResult } from '../engine/shichu/calculator';
 import type { SeimeiResult } from '../engine/seimei/calculator';
 import type { KanjiMode } from '../engine/seimei/strokes';
+import { STOCK_CATALOG, type StockCatalogItem, type StockMarket } from '../data/stockCatalog';
+import { parseJpxCompactData, type JpxCompactData } from '../data/sector33Mapping';
 import {
   analyzeBusinessName,
   calculateBusinessFortune,
@@ -33,16 +35,62 @@ const STANCE_PILL_CLASS: Record<BusinessStance, string> = {
   '守り・基盤整備': '',
 };
 
+const PAGE_SIZE = 24;
+
+function seededShuffle<T>(items: readonly T[], seed: number): T[] {
+  const arr = [...items];
+  let s = (seed * 1103515245 + 12345) >>> 0;
+  for (let i = arr.length - 1; i > 0; i--) {
+    s = (s * 1103515245 + 12345) >>> 0;
+    const j = s % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
   const nameBoxRef = useRef<HTMLDivElement | null>(null);
   const stockCheckRef = useRef<HTMLDivElement | null>(null);
   const [selectedTerm, setSelectedTerm] = useState<SelectedTerm | null>(null);
   const [bizName, setBizName] = useState('天命堂');
   const [targetMode, setTargetMode] = useState<'wealth' | 'weak'>('wealth');
+
+  // JPX全上場約3,696社の非同期ロード（完了前は内蔵50銘柄で即座に表示）
+  const [jpxState, setJpxState] = useState<{
+    universe: readonly StockCatalogItem[];
+    asOf: string | null;
+    loaded: boolean;
+  }>({
+    universe: STOCK_CATALOG,
+    asOf: null,
+    loaded: false,
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetch('./data/jpx-stocks.json')
+      .then((res) => (res.ok ? (res.json() as Promise<JpxCompactData>) : null))
+      .then((json) => {
+        if (!active || !json || !Array.isArray(json.rows) || json.rows.length === 0) return;
+        const parsed = parseJpxCompactData(json);
+        setJpxState({ universe: parsed, asOf: json.asOf || null, loaded: true });
+      })
+      .catch(() => {
+        // 取得失敗時は内蔵50銘柄にフォールバック
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const [marketFilter, setMarketFilter] = useState<'all' | StockMarket>('all');
   const [stockFilter, setStockFilter] = useState<
     'recommended' | 'hiddenStar' | 'wealth' | 'support' | 'all'
   >('recommended');
+  const [daikichiOnly, setDaikichiOnly] = useState(false);
   const [stockQuery, setStockQuery] = useState('');
+  const [pickupSeed, setPickupSeed] = useState(0); // 0=スコア・規模順、1+=ランダム再発見
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [customCompany, setCustomCompany] = useState('トヨタ自動車');
 
   const fortune = useMemo(
@@ -50,9 +98,14 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
     [shichu, seimei]
   );
 
+  const nameAnalysis = useMemo(
+    () => analyzeBusinessName(bizName, kanjiMode, shichu),
+    [bizName, kanjiMode, shichu]
+  );
+
   const stockCompat = useMemo(
-    () => calculateStockCompatibility(shichu, kanjiMode),
-    [shichu, kanjiMode]
+    () => calculateStockCompatibility(shichu, kanjiMode, jpxState.universe),
+    [shichu, kanjiMode, jpxState.universe]
   );
 
   const customStockEval = useMemo(
@@ -60,33 +113,57 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
     [customCompany, kanjiMode, shichu]
   );
 
-  const displayedStocks = useMemo(() => {
-    const base =
-      stockFilter === 'hiddenStar'
-        ? stockCompat.hiddenStarStocks
-        : stockFilter === 'wealth'
-        ? stockCompat.wealthSectorStocks
-        : stockFilter === 'support'
-        ? stockCompat.supportSectorStocks
-        : stockFilter === 'all'
-        ? stockCompat.allStocks
-        : stockCompat.combinedTopStocks;
-    const q = stockQuery.trim().toLowerCase();
-    if (!q) return base;
-    return base.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        s.code.includes(q) ||
-        s.sector.toLowerCase().includes(q) ||
-        s.styleTag.toLowerCase().includes(q) ||
-        s.summary.toLowerCase().includes(q)
-    );
-  }, [stockFilter, stockCompat, stockQuery]);
+  // フィルター条件・市場・大吉・検索語をすべて適用したリスト
+  const filteredStocks = useMemo(() => {
+    let list = stockCompat.allStocks;
 
-  const nameAnalysis = useMemo(
-    () => analyzeBusinessName(bizName, kanjiMode, shichu),
-    [bizName, kanjiMode, shichu]
+    if (marketFilter !== 'all') {
+      list = list.filter((s) => s.market === marketFilter);
+    }
+
+    if (stockFilter === 'hiddenStar') {
+      list = list.filter((s) => s.matchedHiddenStars.length > 0);
+    } else if (stockFilter === 'wealth') {
+      list = list.filter((s) => s.element === stockCompat.wealthElement);
+    } else if (stockFilter === 'support') {
+      list = list.filter((s) => s.element === stockCompat.supportElement);
+    } else if (stockFilter === 'recommended') {
+      const topScore = list.length > 0 ? list[0].matchScore : 0;
+      const threshold = Math.max(70, topScore - 14);
+      list = list.filter((s) => s.matchScore >= threshold);
+    }
+
+    if (daikichiOnly) {
+      list = list.filter((s) => s.nameRank === '大吉');
+    }
+
+    const q = stockQuery.trim().toLowerCase();
+    if (q) {
+      list = list.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          s.code.includes(q) ||
+          s.sector.toLowerCase().includes(q) ||
+          s.styleTag.toLowerCase().includes(q) ||
+          s.summary.toLowerCase().includes(q)
+      );
+    }
+
+    if (pickupSeed > 0) {
+      // 上位候補プール（最大200社）から決定論的にシャッフルし、隠れた優良株も再発見
+      const pool = list.slice(0, Math.min(200, list.length));
+      return seededShuffle(pool, pickupSeed);
+    }
+
+    return list;
+  }, [stockCompat, marketFilter, stockFilter, daikichiOnly, stockQuery, pickupSeed]);
+
+  const displayedStocks = useMemo(
+    () => filteredStocks.slice(0, visibleCount),
+    [filteredStocks, visibleCount]
   );
+
+  const resetPaging = () => setVisibleCount(PAGE_SIZE);
 
   const suggestions = useMemo(
     () =>
@@ -524,19 +601,29 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
         </div>
       </article>
 
-      {/* ④ 五行相性セクター & 参考株式銘柄 */}
+      {/* ④ 東証全上場銘柄 × 五行 × 蔵干通変星 × 社名81数霊 */}
       <article className="kantei-frame">
         <div className="chapter-layout chapter-layout--vertical">
           <div className="vertical-title">
             <span className="vertical-title__text">相性銘柄考</span>
-            <span className="vertical-title__sub">参考エンタメ</span>
+            <span className="vertical-title__sub">全上場対応</span>
           </div>
 
           <div>
-            <h2 className="section-heading">五行相性セクター ＆ 参考株式銘柄</h2>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+              <h2 className="section-heading" style={{ marginBottom: 0 }}>
+                五行相性セクター ＆ 東証全上場銘柄 相性鑑定
+              </h2>
+              <span className={`pill ${jpxState.loaded ? 'pill--vermilion' : 'pill--indigo'}`}>
+                {jpxState.loaded
+                  ? `東証全上場 ${stockCompat.totalUniverseCount.toLocaleString()}社（JPX ${jpxState.asOf ?? ''}基準）`
+                  : `代表 ${stockCompat.totalUniverseCount}社（全銘柄読込中…）`}
+              </span>
+            </div>
+
             <div className="disclaimer-box">
               <strong>【免責事項・ご利用上の注意】</strong>
-              本コーナーは四柱推命の五行・姓名判断の画数を用いた<strong>占術エンタメ（参考情報）</strong>であり、特定の有価証券の売買を推奨・助言する投資助言ではありません。実際の株価・業績情報は含まず、投資判断は必ずご自身の責任にて行ってください。
+              本コーナーはJPX公式「東証上場銘柄一覧」と四柱推命の五行・蔵干通変星・社名画数を用いた<strong>占術エンタメ（参考情報）</strong>であり、特定の有価証券の売買を推奨・助言する投資助言ではありません。実際の株価・業績情報は含まず、投資判断は必ずご自身の責任にて行ってください。
             </div>
 
             {/* 投資スタイル適性 */}
@@ -643,166 +730,238 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
               </div>
             </div>
 
-            {/* フィルター切替 */}
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 8,
-                marginBottom: 12,
-              }}
-              className="no-print"
-            >
-              <h3 className="sub-heading" style={{ marginBottom: 0, borderBottom: 'none' }}>
-                東証プライム代表銘柄の参考例（Yahoo!ファイナンス外部リンク）
-              </h3>
-              <div className="segmented" role="group" aria-label="銘柄フィルター" style={{ flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className={`segmented__btn ${stockFilter === 'recommended' ? 'segmented__btn--active' : ''}`}
-                  onClick={() => setStockFilter('recommended')}
-                >
-                  総合おすすめ
-                </button>
-                <button
-                  type="button"
-                  className={`segmented__btn ${stockFilter === 'hiddenStar' ? 'segmented__btn--active' : ''}`}
-                  onClick={() => setStockFilter('hiddenStar')}
-                >
-                  蔵干通変星
-                </button>
-                <button
-                  type="button"
-                  className={`segmented__btn ${stockFilter === 'wealth' ? 'segmented__btn--active' : ''}`}
-                  onClick={() => setStockFilter('wealth')}
-                >
-                  財：{stockCompat.wealthElement}
-                </button>
-                <button
-                  type="button"
-                  className={`segmented__btn ${stockFilter === 'support' ? 'segmented__btn--active' : ''}`}
-                  onClick={() => setStockFilter('support')}
-                >
-                  補：{stockCompat.supportElement}
-                </button>
-                <button
-                  type="button"
-                  className={`segmented__btn ${stockFilter === 'all' ? 'segmented__btn--active' : ''}`}
-                  onClick={() => setStockFilter('all')}
-                >
-                  全{stockCompat.allStocks.length}銘柄
-                </button>
-              </div>
-            </div>
+            {/* フィルター操作パネル */}
+            <div className="kantei-frame--subtle no-print" style={{ marginBottom: 14 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                  marginBottom: 10,
+                }}
+              >
+                <div className="segmented" role="group" aria-label="銘柄フィルター" style={{ flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className={`segmented__btn ${stockFilter === 'recommended' ? 'segmented__btn--active' : ''}`}
+                    onClick={() => { setStockFilter('recommended'); resetPaging(); }}
+                  >
+                    総合おすすめ
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented__btn ${stockFilter === 'hiddenStar' ? 'segmented__btn--active' : ''}`}
+                    onClick={() => { setStockFilter('hiddenStar'); resetPaging(); }}
+                  >
+                    蔵干通変星
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented__btn ${stockFilter === 'wealth' ? 'segmented__btn--active' : ''}`}
+                    onClick={() => { setStockFilter('wealth'); resetPaging(); }}
+                  >
+                    財：{stockCompat.wealthElement}
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented__btn ${stockFilter === 'support' ? 'segmented__btn--active' : ''}`}
+                    onClick={() => { setStockFilter('support'); resetPaging(); }}
+                  >
+                    補：{stockCompat.supportElement}
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented__btn ${stockFilter === 'all' ? 'segmented__btn--active' : ''}`}
+                    onClick={() => { setStockFilter('all'); resetPaging(); }}
+                  >
+                    全{stockCompat.allStocks.length.toLocaleString()}銘柄
+                  </button>
+                </div>
 
-            {/* キーワード絞り込み */}
-            <div
-              className="form-row no-print"
-              style={{ flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}
-            >
-              <input
-                className="input-field"
-                type="text"
-                style={{ maxWidth: 360 }}
-                placeholder="社名・コード・業種で絞り込み（例：高配当 / 半導体 / 銀行）"
-                aria-label="銘柄をキーワードで絞り込み"
-                value={stockQuery}
-                onChange={(e) => setStockQuery(e.target.value)}
-              />
-              <span className="muted-note">
-                <strong>{displayedStocks.length}件</strong>表示中
+                <div className="segmented" role="group" aria-label="市場区分フィルター" style={{ flexWrap: 'wrap' }}>
+                  {(['all', 'プライム', 'スタンダード', 'グロース'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      className={`segmented__btn ${marketFilter === m ? 'segmented__btn--active' : ''}`}
+                      onClick={() => { setMarketFilter(m); resetPaging(); }}
+                    >
+                      {m === 'all'
+                        ? '全市場'
+                        : `${m}(${stockCompat.marketCounts[m].toLocaleString()})`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                }}
+              >
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, flex: '1 1 320px' }}>
+                  <input
+                    className="input-field"
+                    type="text"
+                    style={{ maxWidth: 320 }}
+                    placeholder="社名・4桁コード・業種で検索（例：銀行 / 7203）"
+                    aria-label="銘柄をキーワードで絞り込み"
+                    value={stockQuery}
+                    onChange={(e) => { setStockQuery(e.target.value); resetPaging(); }}
+                  />
+                  <label className="checkbox-row" style={{ marginTop: 0 }}>
+                    <input
+                      type="checkbox"
+                      checked={daikichiOnly}
+                      onChange={(e) => { setDaikichiOnly(e.target.checked); resetPaging(); }}
+                    />
+                    社名が<strong>大吉画数</strong>のみ
+                  </label>
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--sm"
+                    onClick={() => {
+                      setPickupSeed((s) => s + 1);
+                      resetPaging();
+                    }}
+                  >
+                    別の相性銘柄をピックアップ
+                  </button>
+                  {pickupSeed > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => { setPickupSeed(0); resetPaging(); }}
+                    >
+                      標準順に戻す
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="muted-note" style={{ marginTop: 8, fontSize: '0.8rem' }}>
+                該当 <strong>{filteredStocks.length.toLocaleString()}件</strong> 中{' '}
+                <strong>{displayedStocks.length.toLocaleString()}件</strong> を表示
+                {pickupSeed > 0 && '（上位候補プールからランダム再発見中）'}
                 {stockQuery.trim() && (
                   <button
                     type="button"
                     className="btn btn--ghost btn--sm"
                     style={{ marginLeft: 8 }}
-                    onClick={() => setStockQuery('')}
+                    onClick={() => { setStockQuery(''); resetPaging(); }}
                   >
-                    条件クリア
+                    検索クリア
                   </button>
                 )}
-              </span>
+              </div>
             </div>
 
             {/* 銘柄カード一覧 */}
-            <div className="stock-grid" style={{ marginBottom: 22 }}>
-              {displayedStocks.map((stock) => {
-                const elInfo = ELEMENT_INFO[stock.element];
-                return (
-                  <div key={stock.code} className="stock-card">
-                    <div className="stock-card__head">
-                      <div>
-                        <span className="stock-code">{stock.code}</span>
-                        <strong className="stock-name">{stock.name}</strong>
+            {displayedStocks.length > 0 ? (
+              <div className="stock-grid" style={{ marginBottom: 14 }}>
+                {displayedStocks.map((stock) => {
+                  const elInfo = ELEMENT_INFO[stock.element];
+                  return (
+                    <div key={stock.code} className="stock-card">
+                      <div className="stock-card__head">
+                        <div>
+                          <span className="stock-code">{stock.code}</span>
+                          <strong className="stock-name">{stock.name}</strong>
+                        </div>
+                        <HankoBadge
+                          rank={stock.nameRank}
+                          size="sm"
+                          solid={stock.nameRank === '大吉'}
+                        />
                       </div>
-                      <HankoBadge
-                        rank={stock.nameRank}
-                        size="sm"
-                        solid={stock.nameRank === '大吉'}
-                      />
-                    </div>
-                    <div className="stock-card__tags">
-                      <span
-                        className="pill"
-                        style={{
-                          color: elInfo.color,
-                          borderColor: elInfo.color,
-                          backgroundColor: elInfo.bgColor,
-                        }}
-                      >
-                        {stock.element}
-                      </span>
-                      <span className="pill">{stock.sector}</span>
-                      <span className="pill">{stock.styleTag}</span>
-                      {stock.matchTag !== '通常' && (
-                        <span className="pill pill--vermilion">{stock.matchTag}</span>
-                      )}
-                      {stock.matchedHiddenStars.map((m) => (
+                      <div className="stock-card__tags">
+                        {stock.market && <span className="pill">{stock.market}</span>}
                         <span
-                          key={m.star}
-                          className={`pill ${m.isMainStar ? 'pill--vermilion' : 'pill--indigo'}`}
+                          className="pill"
+                          style={{
+                            color: elInfo.color,
+                            borderColor: elInfo.color,
+                            backgroundColor: elInfo.bgColor,
+                          }}
                         >
-                          {m.isMainStar ? `中心星：${m.star}◎` : `蔵干：${m.star}`}
+                          {stock.element}
                         </span>
-                      ))}
+                        <span className="pill">{stock.sector}</span>
+                        <span className="pill">{stock.styleTag}</span>
+                        {stock.matchTag !== '通常' && (
+                          <span className="pill pill--vermilion">{stock.matchTag}</span>
+                        )}
+                        {stock.matchedHiddenStars.map((m) => (
+                          <span
+                            key={m.star}
+                            className={`pill ${m.isMainStar ? 'pill--vermilion' : 'pill--indigo'}`}
+                          >
+                            {m.isMainStar ? `中心星：${m.star}◎` : `蔵干：${m.star}`}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="stock-card__summary">{stock.summary}</p>
+                      <p className="stock-card__reason">
+                        <strong>占術相性 {stock.matchScore}点：</strong>
+                        {stock.matchReason}
+                      </p>
+                      <div className="stock-card__actions no-print">
+                        <a
+                          className="btn btn--ghost btn--sm"
+                          href={stock.yahooUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Yahoo!ファイナンス ↗
+                        </a>
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--sm"
+                          onClick={() => {
+                            setCustomCompany(stock.strokeName);
+                            stockCheckRef.current?.scrollIntoView({
+                              behavior: 'smooth',
+                              block: 'center',
+                            });
+                          }}
+                        >
+                          社名相性を占う
+                        </button>
+                      </div>
                     </div>
-                    <p className="stock-card__summary">{stock.summary}</p>
-                    <p className="stock-card__reason">
-                      <strong>占術相性 {stock.matchScore}点：</strong>
-                      {stock.matchReason}
-                    </p>
-                    <div className="stock-card__actions no-print">
-                      <a
-                        className="btn btn--ghost btn--sm"
-                        href={stock.yahooUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Yahoo!ファイナンス ↗
-                      </a>
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--sm"
-                        onClick={() => {
-                          setCustomCompany(stock.strokeName);
-                          stockCheckRef.current?.scrollIntoView({
-                            behavior: 'smooth',
-                            block: 'center',
-                          });
-                        }}
-                      >
-                        社名相性を占う
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="notice-banner" style={{ marginBottom: 14 }}>
+                現在の絞り込み条件に該当する銘柄が見つかりませんでした。検索語や「大吉画数のみ」を解除してお試しください。
+              </div>
+            )}
+
+            {filteredStocks.length > visibleCount && (
+              <div style={{ textAlign: 'center', marginBottom: 22 }} className="no-print">
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                >
+                  さらに{Math.min(PAGE_SIZE, filteredStocks.length - visibleCount)}件を表示（残り{' '}
+                  {(filteredStocks.length - visibleCount).toLocaleString()}件）
+                </button>
+              </div>
+            )}
 
             {/* 気になる企業名・銘柄名の画数＆相性占い */}
-            <div className="kantei-frame--subtle" ref={stockCheckRef}>
+            <div className="kantei-frame--subtle" ref={stockCheckRef} style={{ marginTop: 12 }}>
               <h3 className="section-heading">気になる企業名・銘柄名の画数＆相性占い</h3>
               <p className="section-sub">
                 日本企業・海外企業・サービス名などを自由に入力すると、社名の画数（81数霊）とあなたの財の五行・不足五行との相性を占います。

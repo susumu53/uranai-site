@@ -1,5 +1,12 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { STOCK_CATALOG, TEN_GOD_STOCK_THEMES } from '../../data/stockCatalog';
+import {
+  SECTOR_33_MAPPING,
+  parseJpxCompactData,
+  type JpxCompactData,
+} from '../../data/sector33Mapping';
 import { ELEMENTS, TEN_GODS } from '../shichu/constants';
 import { calculateShichu } from '../shichu/calculator';
 import { calculateStockCompatibility, evaluateCustomStockName } from './stocks';
@@ -89,5 +96,48 @@ describe('evaluateCustomStockName', () => {
       expect(['◎ 強相性', '○ 良相性', '△ 堅実確認']).toContain(res.compatibilityMark);
       expect(res.comment.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('Full JPX TSE stock universe', () => {
+  it('loads all 3,500+ TSE domestic stocks across all 33 mapped sectors and scores them cleanly', () => {
+    const raw = readFileSync(resolve(process.cwd(), 'public/data/jpx-stocks.json'), 'utf8');
+    const json = JSON.parse(raw) as JpxCompactData;
+
+    expect(json.rows.length).toBeGreaterThanOrEqual(3500);
+    expect(json.sectors).toHaveLength(33);
+    for (const sector of json.sectors) {
+      expect(SECTOR_33_MAPPING[sector], `unmapped JPX sector: ${sector}`).toBeDefined();
+    }
+
+    const universe = parseJpxCompactData(json);
+    const codes = universe.map((s) => s.code);
+    expect(new Set(codes).size).toBe(universe.length);
+    expect(universe.some((s) => s.market === 'プライム')).toBe(true);
+    expect(universe.some((s) => s.market === 'スタンダード')).toBe(true);
+    expect(universe.some((s) => s.market === 'グロース')).toBe(true);
+
+    const shichu = calculateShichu({
+      year: 1995,
+      month: 8,
+      day: 15,
+      hour: 10,
+      minute: 30,
+      gender: 'female',
+      referenceDate: { year: 2026, month: 12, day: 21 },
+    });
+
+    const compat = calculateStockCompatibility(shichu, 'shinjitai', universe);
+    expect(compat.totalUniverseCount).toBe(universe.length);
+    expect(compat.allStocks).toHaveLength(universe.length);
+    expect(
+      compat.marketCounts.プライム +
+        compat.marketCounts.スタンダード +
+        compat.marketCounts.グロース
+    ).toBe(universe.length);
+    expect(compat.combinedTopStocks.length).toBe(12);
+    expect(compat.hiddenStarStocks.length).toBe(12);
+    expect(compat.wealthSectorStocks.length).toBeGreaterThan(100);
+    expect(compat.allStocks.every((s) => Number.isInteger(s.matchScore) && !Number.isNaN(s.matchScore))).toBe(true);
   });
 });

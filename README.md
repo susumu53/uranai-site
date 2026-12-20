@@ -35,6 +35,9 @@ npm run preview
 
 # 漢字画数辞書の再生成（@johnmorrisdotca/bushu から抽出）
 npm run gen:kanji
+
+# JPX公式「東証上場銘柄一覧（全内国株式約3,696社）」の更新
+npm run gen:stocks
 ```
 
 ## GitHub Pages 公開手順（GitHub完結）

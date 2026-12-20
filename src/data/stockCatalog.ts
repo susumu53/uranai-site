@@ -1,6 +1,7 @@
 import type { Element, TenGod } from '../engine/shichu/constants';
 
 export type CoreTenGod = Exclude<TenGod, '日主'>;
+export type StockMarket = 'プライム' | 'スタンダード' | 'グロース';
 
 export interface ElementSectorInfo {
   element: Element;
@@ -21,6 +22,9 @@ export interface StockCatalogItem {
   strokeName: string;
   element: Element;
   sector: string;
+  market?: StockMarket;
+  sizeLabel?: string;
+  sizeRank?: number;
   styleTag: string;
   summary: string;
   matchingTenGods: readonly CoreTenGod[];
@@ -129,6 +133,8 @@ function makeStock(
     strokeName,
     element,
     sector,
+    market: 'プライム',
+    sizeRank: 5,
     styleTag,
     summary,
     matchingTenGods,
