@@ -17,26 +17,32 @@ export const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'compatibility', label: '相性診断' },
 ];
 
+const ROW_TOP = TABS.slice(0, 4);
+const ROW_BOTTOM = TABS.slice(4);
+
 interface TabNavProps {
   activeTab: TabId;
   onChange: (tab: TabId) => void;
 }
 
 export function TabNav({ activeTab, onChange }: TabNavProps) {
+  const renderButton = (tab: (typeof TABS)[number]) => (
+    <button
+      key={tab.id}
+      type="button"
+      role="tab"
+      aria-selected={activeTab === tab.id}
+      className={`tab-nav__btn ${activeTab === tab.id ? 'tab-nav__btn--active' : ''}`}
+      onClick={() => onChange(tab.id)}
+    >
+      {tab.label}
+    </button>
+  );
+
   return (
     <nav className="tab-nav no-print" aria-label="鑑定メニュー">
-      {TABS.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          role="tab"
-          aria-selected={activeTab === tab.id}
-          className={`tab-nav__btn ${activeTab === tab.id ? 'tab-nav__btn--active' : ''}`}
-          onClick={() => onChange(tab.id)}
-        >
-          {tab.label}
-        </button>
-      ))}
+      <div className="tab-nav__row tab-nav__row--4">{ROW_TOP.map(renderButton)}</div>
+      <div className="tab-nav__row tab-nav__row--3">{ROW_BOTTOM.map(renderButton)}</div>
     </nav>
   );
 }
