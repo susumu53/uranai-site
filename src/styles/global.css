@@ -1247,6 +1247,45 @@ p {
   color: #fffdf8;
 }
 
+/* ===== 金運・ビジネス年運グリッド ===== */
+.biz-year-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.biz-year-card {
+  background-color: #fffdf9;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.biz-year-card--current {
+  border-color: var(--border-gold);
+  border-top: 3px solid var(--vermilion);
+  background-color: #fdf9f2;
+}
+
+.biz-year-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.biz-year-card__terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.84rem;
+  align-items: center;
+}
+
 /* ===== 五行バランス図 ===== */
 .element-chart-wrap {
   display: grid;

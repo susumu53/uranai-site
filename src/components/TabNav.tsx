@@ -1,9 +1,17 @@
-export type TabId = 'combined' | 'shichu' | 'biorhythm' | 'seimei' | 'sns' | 'compatibility';
+export type TabId =
+  | 'combined'
+  | 'shichu'
+  | 'biorhythm'
+  | 'business'
+  | 'seimei'
+  | 'sns'
+  | 'compatibility';
 
 export const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'combined', label: '総合鑑定' },
   { id: 'shichu', label: '四柱推命' },
   { id: 'biorhythm', label: '運気・バイオリズム' },
+  { id: 'business', label: '金運・ビジネス' },
   { id: 'seimei', label: '姓名判断（本名）' },
   { id: 'sns', label: 'SNS命名・鑑定' },
   { id: 'compatibility', label: '相性診断' },

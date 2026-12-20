@@ -4,6 +4,7 @@ import App from './App';
 import { CombinedView } from './components/CombinedView';
 import { ShichuView } from './components/ShichuView';
 import { BiorhythmView } from './components/BiorhythmView';
+import { BusinessView } from './components/BusinessView';
 import { SeimeiView } from './components/SeimeiView';
 import { SnsView } from './components/SnsView';
 import { CompatibilityView } from './components/CompatibilityView';
@@ -71,6 +72,7 @@ describe('React SSR smoke tests', () => {
         onJumpToSns={() => {}}
         onJumpToShichu={() => {}}
         onJumpToSeimei={() => {}}
+        onJumpToBusiness={() => {}}
       />
     );
     assertCleanHtml(html, '総合鑑定書');
@@ -173,5 +175,22 @@ describe('React SSR smoke tests', () => {
     expect(html).toContain('感情（28日周期）');
     expect(html).toContain('知性（33日周期）');
     expect(html.match(/<svg/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('renders BusinessView cleanly with and without Seimei', () => {
+    const withSeimei = renderToString(
+      <BusinessView shichu={sampleShichu4} seimei={sampleSeimeiShin} kanjiMode="shinjitai" />
+    );
+    assertCleanHtml(withSeimei, '金運事業書');
+    expect(withSeimei).toContain('財の五行');
+    expect(withSeimei).toContain('攻め時・守り時');
+    expect(withSeimei).toContain('屋号・ビジネスネーム・サービス名 鑑定');
+    expect(withSeimei).toContain('本名（姓名判断）からの見立て');
+
+    const withoutSeimei = renderToString(
+      <BusinessView shichu={sampleShichu3} seimei={null} kanjiMode="shinjitai" />
+    );
+    assertCleanHtml(withoutSeimei, '金運事業書');
+    expect(withoutSeimei).not.toContain('本名（姓名判断）からの見立て');
   });
 });

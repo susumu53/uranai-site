@@ -9,6 +9,7 @@ import { TabNav, TABS, type TabId } from './components/TabNav';
 import { CombinedView } from './components/CombinedView';
 import { ShichuView } from './components/ShichuView';
 import { BiorhythmView } from './components/BiorhythmView';
+import { BusinessView } from './components/BusinessView';
 import { SeimeiView } from './components/SeimeiView';
 import { SnsView } from './components/SnsView';
 import { CompatibilityView } from './components/CompatibilityView';
@@ -139,6 +140,7 @@ export default function App() {
                 onJumpToSns={() => changeTab('sns')}
                 onJumpToShichu={() => changeTab('shichu')}
                 onJumpToSeimei={() => changeTab('seimei')}
+                onJumpToBusiness={() => changeTab('business')}
               />
             ) : (
               <article className="kantei-frame">
@@ -153,6 +155,10 @@ export default function App() {
           {shichu && activeTab === 'shichu' && <ShichuView shichu={shichu} />}
 
           {shichu && activeTab === 'biorhythm' && <BiorhythmView shichu={shichu} />}
+
+          {shichu && activeTab === 'business' && (
+            <BusinessView shichu={shichu} seimei={seimei} kanjiMode={kanjiMode} />
+          )}
 
           {activeTab === 'seimei' && (
             <SeimeiView

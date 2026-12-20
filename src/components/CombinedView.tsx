@@ -11,6 +11,7 @@ interface CombinedViewProps {
   onJumpToSns: () => void;
   onJumpToShichu: () => void;
   onJumpToSeimei: () => void;
+  onJumpToBusiness: () => void;
 }
 
 export function CombinedView({
@@ -20,6 +21,7 @@ export function CombinedView({
   onJumpToSns,
   onJumpToShichu,
   onJumpToSeimei,
+  onJumpToBusiness,
 }: CombinedViewProps) {
   const weakInfo = ELEMENT_INFO[combined.recommendedElement];
 
@@ -165,9 +167,14 @@ export function CombinedView({
               <span className="muted-note">
                 不足五行「<strong>{combined.recommendedElement}</strong>」を活かしたSNS活動名・ハンドルネームを自動提案できます。
               </span>
-              <button type="button" className="btn btn--primary" onClick={onJumpToSns}>
-                SNS命名・鑑定をひらく →
-              </button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <button type="button" className="btn btn--vermilion" onClick={onJumpToBusiness}>
+                  金運・ビジネス鑑定を見る →
+                </button>
+                <button type="button" className="btn btn--primary" onClick={onJumpToSns}>
+                  SNS命名・鑑定をひらく →
+                </button>
+              </div>
             </div>
           </div>
         </div>
