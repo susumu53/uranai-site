@@ -199,6 +199,7 @@ describe('React SSR smoke tests', () => {
     expect(withSeimei).toContain('気になる企業名・銘柄名の画数＆相性占い');
     expect(withSeimei).toContain('あなたの蔵干通変星からみた相性銘柄の傾向');
     expect(withSeimei).toContain('総合おすすめ');
+    expect(withSeimei).toContain('占術相性スコアの算出方法（6軸・100点満点で厳選）');
     expect(withSeimei).toContain('全市場');
     expect(withSeimei).toContain('大吉画数');
     expect(withSeimei).toContain('別の相性銘柄をピックアップ');

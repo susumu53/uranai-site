@@ -73,8 +73,24 @@ describe('calculateStockCompatibility', () => {
       expect(Number.isInteger(s.matchScore)).toBe(true);
       expect(s.matchScore).toBeGreaterThanOrEqual(15);
       expect(s.matchScore).toBeLessThanOrEqual(98);
+      expect(['S', 'A', 'B', 'C']).toContain(s.matchTier);
       expect(s.nameStrokes).toBeGreaterThan(0);
+      expect(s.codeNumerologySum).toBeGreaterThan(0);
       expect(s.matchReason.length).toBeGreaterThan(0);
+
+      const b = s.scoreBreakdown;
+      expect(b.sectorElement).toBeGreaterThanOrEqual(0);
+      expect(b.sectorElement).toBeLessThanOrEqual(24);
+      expect(b.hiddenStars).toBeGreaterThanOrEqual(0);
+      expect(b.hiddenStars).toBeLessThanOrEqual(22);
+      expect(b.companyName).toBeGreaterThanOrEqual(0);
+      expect(b.companyName).toBeLessThanOrEqual(22);
+      expect(b.nameElementHarmony).toBeGreaterThanOrEqual(0);
+      expect(b.nameElementHarmony).toBeLessThanOrEqual(14);
+      expect(b.codeNumerology).toBeGreaterThanOrEqual(0);
+      expect(b.codeNumerology).toBeLessThanOrEqual(10);
+      expect(b.timingAndStyle).toBeGreaterThanOrEqual(0);
+      expect(b.timingAndStyle).toBeLessThanOrEqual(8);
     }
   });
 });
@@ -137,7 +153,16 @@ describe('Full JPX TSE stock universe', () => {
     ).toBe(universe.length);
     expect(compat.combinedTopStocks.length).toBe(12);
     expect(compat.hiddenStarStocks.length).toBe(12);
+    expect(compat.recommendedStocks.length).toBeGreaterThanOrEqual(12);
+    expect(compat.recommendedStocks.length).toBeLessThanOrEqual(30);
     expect(compat.wealthSectorStocks.length).toBeGreaterThan(100);
     expect(compat.allStocks.every((s) => Number.isInteger(s.matchScore) && !Number.isNaN(s.matchScore))).toBe(true);
+
+    const maxScore = compat.allStocks[0].matchScore;
+    const minScore = compat.allStocks[compat.allStocks.length - 1].matchScore;
+    const highScoreCount = compat.allStocks.filter((s) => s.matchScore >= 82).length;
+    expect(maxScore).toBeGreaterThanOrEqual(75);
+    expect(minScore).toBeLessThan(45);
+    expect(highScoreCount).toBeLessThan(200);
   });
 });

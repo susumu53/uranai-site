@@ -16,6 +16,8 @@ import {
 import {
   calculateStockCompatibility,
   evaluateCustomStockName,
+  selectRecommendedStocks,
+  type StockMatchTier,
 } from '../engine/business/stocks';
 import { HankoBadge } from './HankoBadge';
 import { TermMeaningModal, type SelectedTerm } from './TermMeaningModal';
@@ -31,6 +33,13 @@ const STANCE_PILL_CLASS: Record<BusinessStance, string> = {
   '収益回収期': 'pill--wood',
   '種まき・企画期': 'pill--indigo',
   '守り・基盤整備': '',
+};
+
+const MATCH_TIER_META: Record<StockMatchTier, { label: string; className: string }> = {
+  S: { label: 'S 特選', className: 'pill pill--vermilion' },
+  A: { label: 'A 強相性', className: 'pill pill--wood' },
+  B: { label: 'B 良相性', className: 'pill pill--indigo' },
+  C: { label: 'C 標準', className: 'pill' },
 };
 
 const PAGE_SIZE = 24;
@@ -111,18 +120,6 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
       list = list.filter((s) => s.market === marketFilter);
     }
 
-    if (stockFilter === 'hiddenStar') {
-      list = list.filter((s) => s.matchedHiddenStars.length > 0);
-    } else if (stockFilter === 'wealth') {
-      list = list.filter((s) => s.element === stockCompat.wealthElement);
-    } else if (stockFilter === 'support') {
-      list = list.filter((s) => s.element === stockCompat.supportElement);
-    } else if (stockFilter === 'recommended') {
-      const topScore = list.length > 0 ? list[0].matchScore : 0;
-      const threshold = Math.max(70, topScore - 14);
-      list = list.filter((s) => s.matchScore >= threshold);
-    }
-
     if (daikichiOnly) {
       list = list.filter((s) => s.nameRank === '大吉');
     }
@@ -137,6 +134,20 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
           s.styleTag.toLowerCase().includes(q) ||
           s.summary.toLowerCase().includes(q)
       );
+    }
+
+    if (stockFilter === 'hiddenStar') {
+      list = list.filter((s) => s.matchedHiddenStars.length > 0);
+    } else if (stockFilter === 'wealth') {
+      list = list.filter((s) => s.element === stockCompat.wealthElement);
+    } else if (stockFilter === 'support') {
+      list = list.filter((s) => s.element === stockCompat.supportElement);
+    } else if (stockFilter === 'recommended') {
+      if (pickupSeed > 0) {
+        const pool = list.slice(0, Math.min(60, list.length));
+        return seededShuffle(pool, pickupSeed).slice(0, PAGE_SIZE);
+      }
+      return selectRecommendedStocks(list, { minCount: 12, maxCount: 30 });
     }
 
     if (pickupSeed > 0) {
@@ -570,6 +581,25 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
               </div>
             </div>
 
+            {/* 6軸スコアリング説明 */}
+            <details className="kantei-frame--subtle" style={{ marginBottom: 14 }}>
+              <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem', color: 'var(--indigo)' }}>
+                占術相性スコアの算出方法（6軸・100点満点で厳選）
+              </summary>
+              <p className="muted-note" style={{ marginTop: 8, fontSize: '0.82rem', lineHeight: 1.65 }}>
+                従来の簡易加点では高得点帯に数百社が集中していたため、東証全上場3,696社を以下の6軸で精密採点し、
+                上位層（<strong>最大スコア−6点以内・12〜30件</strong>）だけを「総合おすすめ（厳選）」へ抽出します。
+              </p>
+              <div className="muted-note" style={{ marginTop: 6, fontSize: '0.81rem', lineHeight: 1.65 }}>
+                ① 業種五行×命式バランス（24点：財・補完五行、過多五行減点） ／
+                ② 蔵干通変星×業種DNA（22点：中心星最重視） ／
+                ③ 社名81数霊×財運吉数×陰陽配列（22点：凶数減点・奇偶均衡加点） ／
+                ④ 社名五行×財/補完/業種調和（14点） ／
+                ⑤ 証券コード数霊×五行（10点：4桁合計の数霊） ／
+                ⑥ 時運（現在の大運・年運）×投資スタイル共鳴（8点）
+              </div>
+            </details>
+
             {/* フィルター操作パネル */}
             <div className="kantei-frame--subtle no-print" style={{ marginBottom: 14 }}>
               <div
@@ -588,7 +618,7 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
                     className={`segmented__btn ${stockFilter === 'recommended' ? 'segmented__btn--active' : ''}`}
                     onClick={() => { setStockFilter('recommended'); resetPaging(); }}
                   >
-                    総合おすすめ
+                    総合おすすめ（厳選）
                   </button>
                   <button
                     type="button"
@@ -724,6 +754,9 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
                         />
                       </div>
                       <div className="stock-card__tags">
+                        <span className={MATCH_TIER_META[stock.matchTier].className}>
+                          {MATCH_TIER_META[stock.matchTier].label}
+                        </span>
                         {stock.market && <span className="pill">{stock.market}</span>}
                         <span
                           className="pill"
@@ -753,6 +786,14 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
                       <p className="stock-card__reason">
                         <strong>占術相性 {stock.matchScore}点：</strong>
                         {stock.matchReason}
+                      </p>
+                      <p className="muted-note" style={{ fontSize: '0.73rem', lineHeight: 1.5, marginTop: -4 }}>
+                        内訳：業種五行{stock.scoreBreakdown.sectorElement}/24・蔵干
+                        {stock.scoreBreakdown.hiddenStars}/22・社名
+                        {stock.scoreBreakdown.companyName}/22・名行
+                        {stock.scoreBreakdown.nameElementHarmony}/14・コード
+                        {stock.scoreBreakdown.codeNumerology}/10・時運
+                        {stock.scoreBreakdown.timingAndStyle}/8
                       </p>
                       <div className="stock-card__actions no-print">
                         <a

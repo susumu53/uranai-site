@@ -13,11 +13,26 @@ import type { ShichuResult } from '../shichu/calculator';
 import { strokesToElement } from '../seimei/calculator';
 import { analyzeCharacters, type KanjiMode } from '../seimei/strokes';
 import {
+  BIZ_TRUST_NUMBERS,
   WEALTH_LUCK_NUMBERS,
   analyzeBusinessName,
   calculateBusinessFortune,
   type BusinessNameResult,
 } from './calculator';
+
+export type StockMatchTier = 'S' | 'A' | 'B' | 'C';
+
+export interface StockScoreBreakdown {
+  sectorElement: number; // 0..24
+  hiddenStars: number; // 0..22
+  companyName: number; // 0..22
+  nameElementHarmony: number; // 0..14
+  codeNumerology: number; // 0..10
+  timingAndStyle: number; // 0..8
+}
+
+// 財運吉数の中でも特に事業・蓄財の中核とされる特選吉数
+const CORE_WEALTH_NUMBERS = new Set([15, 16, 23, 24, 29, 31, 32, 33, 39, 45, 52, 65]);
 
 export interface HiddenTenGodStockProfile {
   star: CoreTenGod;
@@ -33,8 +48,13 @@ export interface EvaluatedStock extends StockCatalogItem {
   nameRank: LuckRank;
   nameElement: Element;
   isWealthLuckNumber: boolean;
+  codeNumerologySum: number;
+  codeRank: LuckRank;
+  codeElement: Element;
   matchedHiddenStars: Array<{ star: CoreTenGod; isMainStar: boolean }>;
   matchScore: number; // 15..98
+  matchTier: StockMatchTier;
+  scoreBreakdown: StockScoreBreakdown;
   matchTag: '財の五行◎' | '補完五行○' | '通常';
   matchReason: string;
 }
@@ -55,6 +75,7 @@ export interface StockCompatibilityResult {
   supportSector: ElementSectorInfo;
   hiddenTenGodProfiles: HiddenTenGodStockProfile[];
   investmentStyle: InvestmentStyleProfile;
+  recommendedStocks: EvaluatedStock[];
   combinedTopStocks: EvaluatedStock[];
   hiddenStarStocks: EvaluatedStock[];
   wealthSectorStocks: EvaluatedStock[];
@@ -69,6 +90,55 @@ export interface CustomStockEvaluation extends BusinessNameResult {
 
 function clamp(n: number): number {
   return Math.max(15, Math.min(98, Math.round(n)));
+}
+
+function scoreToTier(score: number): StockMatchTier {
+  if (score >= 82) return 'S';
+  if (score >= 72) return 'A';
+  if (score >= 60) return 'B';
+  return 'C';
+}
+
+const NAME_RANK_POINTS: Readonly<Record<LuckRank, number>> = {
+  大吉: 11,
+  中吉: 8,
+  吉: 5,
+  半吉: 2,
+  凶: -2,
+  大凶: -5,
+};
+
+const CODE_RANK_POINTS: Readonly<Record<LuckRank, number>> = {
+  大吉: 4,
+  中吉: 3,
+  吉: 2,
+  半吉: 1,
+  凶: 0,
+  大凶: 0,
+};
+
+/**
+ * 上位層から厳選されたおすすめ銘柄を抽出する（既定: 12〜30件）
+ */
+export function selectRecommendedStocks(
+  sortedStocks: readonly EvaluatedStock[],
+  options?: { minCount?: number; maxCount?: number }
+): EvaluatedStock[] {
+  const minCount = options?.minCount ?? 12;
+  const maxCount = options?.maxCount ?? 30;
+  if (sortedStocks.length === 0) return [];
+
+  const topScore = sortedStocks[0].matchScore;
+  const cutoff = Math.max(76, topScore - 6);
+  const elite = sortedStocks.filter((s) => s.matchScore >= cutoff);
+
+  if (elite.length < minCount) {
+    return sortedStocks.slice(0, Math.min(minCount, sortedStocks.length));
+  }
+  if (elite.length > maxCount) {
+    return elite.slice(0, maxCount);
+  }
+  return elite;
 }
 
 function getInvestmentStyle(
@@ -194,9 +264,13 @@ export function calculateStockCompatibility(
   universe: readonly StockCatalogItem[] = STOCK_CATALOG
 ): StockCompatibilityResult {
   const biz = calculateBusinessFortune(shichu, null);
+  const dayElement = shichu.dayMasterProfile.element;
   const wealthElement = biz.wealthElement;
   const supportElement = getSupportElement(shichu, wealthElement);
-  const currentStance = biz.yearlyPlan[0]?.stance ?? '種まき・企画期';
+  const currentDayun = shichu.dayun?.periods.find((d) => d.isCurrent) ?? null;
+  const currentNenun = biz.yearlyPlan.find((y) => y.isCurrentYear) ?? biz.yearlyPlan[0] ?? null;
+  const currentStance = currentNenun?.stance ?? '種まき・企画期';
+  const archetypeId = biz.archetype.id;
   const hiddenTenGodProfiles = extractHiddenTenGodProfiles(shichu);
 
   const marketCounts: Record<StockMarket, number> = {
@@ -207,6 +281,7 @@ export function calculateStockCompatibility(
 
   const evaluated: EvaluatedStock[] = universe.map((stock) => {
     const market: StockMarket = stock.market ?? 'プライム';
+    const sizeRank = stock.sizeRank ?? 1;
     marketCounts[market] += 1;
 
     // 3,696社高速スコアリングのため、文字画数→81数霊→五行を直接計算
@@ -214,7 +289,8 @@ export function calculateStockCompatibility(
       mode: kanjiMode,
       includeSymbols: false,
     });
-    const nameStrokes = Math.max(1, chars.reduce((s, c) => s + c.strokes, 0));
+    const strokeValues = chars.filter((c) => c.strokes > 0).map((c) => c.strokes);
+    const nameStrokes = Math.max(1, strokeValues.reduce((s, v) => s + v, 0));
     const totalKaku = getKaku81(nameStrokes);
     const nameElement = strokesToElement(nameStrokes);
     const isWealthLuckNumber = WEALTH_LUCK_NUMBERS.has(totalKaku.number);
@@ -233,16 +309,126 @@ export function calculateStockCompatibility(
 
     const hasMainStarMatch = matchedHiddenStars.some((m) => m.isMainStar);
     const otherStarCount = matchedHiddenStars.filter((m) => !m.isMainStar).length;
-    const hiddenStarBonus =
-      (hasMainStarMatch ? 18 : 0) + Math.min(16, otherStarCount * 9);
+
+    // ① 業種五行 × 命式バランス（0〜24点）
+    let sectorElementScore = isWealthElem
+      ? 24
+      : isSupportElem
+      ? 17
+      : generates(stock.element, dayElement)
+      ? 10
+      : generates(stock.element, wealthElement)
+      ? 8
+      : stock.element === dayElement
+      ? 5
+      : 0;
+    if (shichu.strongElements.includes(stock.element) && !isWealthElem) {
+      sectorElementScore = Math.max(0, sectorElementScore - 4);
+    }
+
+    // ② 蔵干通変星 × 業種DNA（0〜22点）
+    const hiddenStarsScore = Math.min(22, (hasMainStarMatch ? 16 : 0) + otherStarCount * 6);
+
+    // ③ 社名81数霊 × 財運・信用吉数 × 陰陽配列（0〜22点）
+    const rankPt = NAME_RANK_POINTS[totalKaku.rank];
+    const luckBonus = CORE_WEALTH_NUMBERS.has(totalKaku.number)
+      ? 6
+      : isWealthLuckNumber || BIZ_TRUST_NUMBERS.has(totalKaku.number)
+      ? 3
+      : 0;
+    const oddCount = strokeValues.filter((v) => v % 2 === 1).length;
+    const evenCount = strokeValues.length - oddCount;
+    const yinyangPt =
+      oddCount > 0 && evenCount > 0 ? (Math.abs(oddCount - evenCount) <= 1 ? 5 : 3) : 0;
+    const companyNameScore = Math.min(22, Math.max(0, rankPt + luckBonus + yinyangPt));
+
+    // ④ 社名五行 × 財・補完五行 × 業種調和（0〜14点）
+    const userNameHarmony =
+      nameElement === wealthElement
+        ? 8
+        : nameElement === supportElement
+        ? 6
+        : generates(nameElement, wealthElement)
+        ? 4
+        : generates(wealthElement, nameElement)
+        ? 2
+        : 0;
+    const sectorNameHarmony =
+      nameElement === stock.element
+        ? 6
+        : generates(nameElement, stock.element)
+        ? 5
+        : generates(stock.element, nameElement)
+        ? 2
+        : 0;
+    const nameElementHarmonyScore = userNameHarmony + sectorNameHarmony;
+
+    // ⑤ 証券コード数霊 × 五行（0〜10点）
+    const codeDigitSum = [...stock.code].reduce((sum, ch) => {
+      const d = Number.parseInt(ch, 10);
+      return Number.isNaN(d) ? sum : sum + d;
+    }, 0);
+    const codeNumerologySum = Math.max(1, codeDigitSum);
+    const codeKaku = getKaku81(codeNumerologySum);
+    const codeElement = strokesToElement(codeNumerologySum);
+    const codeNumerologyScore =
+      CODE_RANK_POINTS[codeKaku.rank] +
+      (codeElement === wealthElement
+        ? 4
+        : codeElement === supportElement
+        ? 3
+        : generates(codeElement, wealthElement)
+        ? 1
+        : 0) +
+      (CORE_WEALTH_NUMBERS.has(codeKaku.number) ? 2 : 0);
+
+    // ⑥ 時運（現在の大運・今年の年運）× 投資スタイル共鳴（0〜8点）
+    const dayunBonus =
+      currentDayun &&
+      ((currentDayun.tenGod !== '日主' &&
+        stock.matchingTenGods.includes(currentDayun.tenGod)) ||
+        stock.element === currentDayun.element)
+        ? 3
+        : 0;
+    const nenunBonus =
+      currentNenun &&
+      ((currentNenun.tenGod !== '日主' &&
+        stock.matchingTenGods.includes(currentNenun.tenGod)) ||
+        stock.element === currentNenun.element)
+        ? 2
+        : 0;
+    let styleBonus = 1;
+    if (archetypeId === 'kansei-brand' || archetypeId === 'seizai-stock') {
+      styleBonus = market === 'プライム' && sizeRank >= 5 ? 3 : market === 'プライム' ? 2 : 0;
+    } else if (
+      archetypeId === 'higo-owner' ||
+      archetypeId === 'shokusho-seizai' ||
+      archetypeId === 'insei-knowledge'
+    ) {
+      styleBonus = market === 'グロース' || sizeRank <= 3 ? 3 : 1;
+    } else {
+      styleBonus = sizeRank >= 4 || market === 'グロース' ? 2 : 1;
+    }
+    const timingAndStyleScore = dayunBonus + nenunBonus + styleBonus;
+
+    const scoreBreakdown: StockScoreBreakdown = {
+      sectorElement: sectorElementScore,
+      hiddenStars: hiddenStarsScore,
+      companyName: companyNameScore,
+      nameElementHarmony: nameElementHarmonyScore,
+      codeNumerology: codeNumerologyScore,
+      timingAndStyle: timingAndStyleScore,
+    };
 
     const matchScore = clamp(
-      44 +
-        hiddenStarBonus +
-        (isWealthElem ? 16 : isSupportElem ? 10 : 0) +
-        (isWealthLuckNumber ? 10 : 2) +
-        (totalKaku.rank === '大吉' ? 6 : totalKaku.rank === '中吉' ? 4 : 0)
+      sectorElementScore +
+        hiddenStarsScore +
+        companyNameScore +
+        nameElementHarmonyScore +
+        codeNumerologyScore +
+        timingAndStyleScore
     );
+    const matchTier = scoreToTier(matchScore);
 
     const reasonParts: string[] = [];
     if (hasMainStarMatch) {
@@ -260,7 +446,8 @@ export function calculateStockCompatibility(
     } else if (isSupportElem) {
       reasonParts.push(`「補完五行（${supportElement}）」一致`);
     }
-    reasonParts.push(`社名${nameStrokes}画（${totalKaku.rank}）`);
+    reasonParts.push(`社名${nameStrokes}画（${totalKaku.rank}・${nameElement}）`);
+    reasonParts.push(`コード数霊${codeNumerologySum}（${codeKaku.rank}・${codeElement}）`);
 
     return {
       ...stock,
@@ -269,20 +456,33 @@ export function calculateStockCompatibility(
       nameRank: totalKaku.rank,
       nameElement,
       isWealthLuckNumber,
+      codeNumerologySum,
+      codeRank: codeKaku.rank,
+      codeElement,
       matchedHiddenStars,
       matchScore,
+      matchTier,
+      scoreBreakdown,
       matchTag,
       matchReason: `${reasonParts.join('。')}。`,
     };
   });
 
-  // 同点時は TOPIX 規模・代表企業が見やすく上位に並ぶよう sizeRank 降順で整列
+  // 同点時は 業種五行＋蔵干 → 規模 → 証券コード順 で一貫整列
   const byScoreThenSize = (a: EvaluatedStock, b: EvaluatedStock) => {
     if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
-    return (b.sizeRank ?? 1) - (a.sizeRank ?? 1);
+    const coreDiff =
+      b.scoreBreakdown.sectorElement +
+      b.scoreBreakdown.hiddenStars -
+      (a.scoreBreakdown.sectorElement + a.scoreBreakdown.hiddenStars);
+    if (coreDiff !== 0) return coreDiff;
+    const sizeDiff = (b.sizeRank ?? 1) - (a.sizeRank ?? 1);
+    if (sizeDiff !== 0) return sizeDiff;
+    return a.code.localeCompare(b.code);
   };
 
   const allSorted = [...evaluated].sort(byScoreThenSize);
+  const recommendedStocks = selectRecommendedStocks(allSorted);
 
   return {
     totalUniverseCount: universe.length,
@@ -292,7 +492,8 @@ export function calculateStockCompatibility(
     supportElement,
     supportSector: ELEMENT_SECTORS[supportElement],
     hiddenTenGodProfiles,
-    investmentStyle: getInvestmentStyle(biz.archetype.id, currentStance),
+    investmentStyle: getInvestmentStyle(archetypeId, currentStance),
+    recommendedStocks,
     combinedTopStocks: allSorted.slice(0, 12),
     hiddenStarStocks: allSorted.filter((s) => s.matchedHiddenStars.length > 0).slice(0, 12),
     wealthSectorStocks: evaluated.filter((s) => s.element === wealthElement).sort(byScoreThenSize),

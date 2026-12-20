@@ -97,7 +97,7 @@ export const WEALTH_LUCK_NUMBERS = new Set([
   65, 67, 68, 81,
 ]);
 const BIZ_LEADERSHIP_NUMBERS = new Set([1, 11, 16, 21, 23, 29, 31, 33, 37, 39, 41, 48, 68, 81]);
-const BIZ_TRUST_NUMBERS = new Set([5, 6, 8, 15, 16, 24, 25, 31, 35, 37, 41, 45, 47, 48, 61, 63, 65]);
+export const BIZ_TRUST_NUMBERS = new Set([5, 6, 8, 15, 16, 24, 25, 31, 35, 37, 41, 45, 47, 48, 61, 63, 65]);
 
 function clamp(n: number, min = 15, max = 98): number {
   return Math.max(min, Math.min(max, Math.round(n)));
