@@ -5,10 +5,12 @@ import { calculateShichu } from '../shichu/calculator';
 import { calculateStockCompatibility, evaluateCustomStockName } from './stocks';
 
 describe('STOCK_CATALOG', () => {
-  it('contains 4 representative TSE Prime stocks per element (20 total) with valid Yahoo URLs', () => {
-    expect(STOCK_CATALOG).toHaveLength(20);
+  it('contains 10 representative TSE Prime stocks per element (50 total) with unique codes and valid Yahoo URLs', () => {
+    expect(STOCK_CATALOG).toHaveLength(50);
+    const codes = STOCK_CATALOG.map((s) => s.code);
+    expect(new Set(codes).size).toBe(50);
     for (const el of ELEMENTS) {
-      expect(STOCK_CATALOG.filter((s) => s.element === el)).toHaveLength(4);
+      expect(STOCK_CATALOG.filter((s) => s.element === el)).toHaveLength(10);
     }
     for (const stock of STOCK_CATALOG) {
       expect(stock.code).toMatch(/^\d{4}$/);
@@ -17,7 +19,7 @@ describe('STOCK_CATALOG', () => {
     }
   });
 
-  it('defines stock themes for all 10 Ten Gods with at least 3 matching stocks each', () => {
+  it('defines stock themes for all 10 Ten Gods with at least 8 matching stocks each', () => {
     for (const star of TEN_GODS) {
       const theme = TEN_GOD_STOCK_THEMES[star];
       expect(theme.themeTitle.length).toBeGreaterThan(0);
@@ -25,7 +27,7 @@ describe('STOCK_CATALOG', () => {
       expect(theme.description.length).toBeGreaterThan(0);
 
       const matches = STOCK_CATALOG.filter((s) => s.matchingTenGods.includes(star));
-      expect(matches.length, `star ${star} should match >= 3 stocks`).toBeGreaterThanOrEqual(3);
+      expect(matches.length, `star ${star} should match >= 8 stocks`).toBeGreaterThanOrEqual(8);
     }
   });
 });
@@ -46,9 +48,9 @@ describe('calculateStockCompatibility', () => {
 
     expect(res.investmentStyle.title.length).toBeGreaterThan(0);
     expect(res.investmentStyle.timingAdvice.length).toBeGreaterThan(0);
-    expect(res.wealthSectorStocks).toHaveLength(4);
-    expect(res.supportSectorStocks).toHaveLength(4);
-    expect(res.allStocks).toHaveLength(20);
+    expect(res.wealthSectorStocks).toHaveLength(10);
+    expect(res.supportSectorStocks).toHaveLength(10);
+    expect(res.allStocks).toHaveLength(50);
     expect(res.wealthSectorStocks.every((s) => s.element === res.wealthElement)).toBe(true);
     expect(res.supportSectorStocks.every((s) => s.element === res.supportElement)).toBe(true);
 
@@ -57,7 +59,7 @@ describe('calculateStockCompatibility', () => {
     expect(res.hiddenTenGodProfiles.some((p) => p.isMainStar)).toBe(true);
     expect(res.hiddenStarStocks.length).toBeGreaterThanOrEqual(1);
     expect(res.hiddenStarStocks.every((s) => s.matchedHiddenStars.length >= 1)).toBe(true);
-    expect(res.combinedTopStocks.length).toBe(8);
+    expect(res.combinedTopStocks.length).toBe(12);
     expect(res.hiddenStarStocks[0].matchReason).toMatch(/中心星|蔵干通変星/);
 
     for (const s of res.allStocks) {

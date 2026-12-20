@@ -42,6 +42,7 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
   const [stockFilter, setStockFilter] = useState<
     'recommended' | 'hiddenStar' | 'wealth' | 'support' | 'all'
   >('recommended');
+  const [stockQuery, setStockQuery] = useState('');
   const [customCompany, setCustomCompany] = useState('トヨタ自動車');
 
   const fortune = useMemo(
@@ -60,12 +61,27 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
   );
 
   const displayedStocks = useMemo(() => {
-    if (stockFilter === 'hiddenStar') return stockCompat.hiddenStarStocks;
-    if (stockFilter === 'wealth') return stockCompat.wealthSectorStocks;
-    if (stockFilter === 'support') return stockCompat.supportSectorStocks;
-    if (stockFilter === 'all') return stockCompat.allStocks;
-    return stockCompat.combinedTopStocks;
-  }, [stockFilter, stockCompat]);
+    const base =
+      stockFilter === 'hiddenStar'
+        ? stockCompat.hiddenStarStocks
+        : stockFilter === 'wealth'
+        ? stockCompat.wealthSectorStocks
+        : stockFilter === 'support'
+        ? stockCompat.supportSectorStocks
+        : stockFilter === 'all'
+        ? stockCompat.allStocks
+        : stockCompat.combinedTopStocks;
+    const q = stockQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.code.includes(q) ||
+        s.sector.toLowerCase().includes(q) ||
+        s.styleTag.toLowerCase().includes(q) ||
+        s.summary.toLowerCase().includes(q)
+    );
+  }, [stockFilter, stockCompat, stockQuery]);
 
   const nameAnalysis = useMemo(
     () => analyzeBusinessName(bizName, kanjiMode, shichu),
@@ -676,9 +692,38 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
                   className={`segmented__btn ${stockFilter === 'all' ? 'segmented__btn--active' : ''}`}
                   onClick={() => setStockFilter('all')}
                 >
-                  全20銘柄
+                  全{stockCompat.allStocks.length}銘柄
                 </button>
               </div>
+            </div>
+
+            {/* キーワード絞り込み */}
+            <div
+              className="form-row no-print"
+              style={{ flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}
+            >
+              <input
+                className="input-field"
+                type="text"
+                style={{ maxWidth: 360 }}
+                placeholder="社名・コード・業種で絞り込み（例：高配当 / 半導体 / 銀行）"
+                aria-label="銘柄をキーワードで絞り込み"
+                value={stockQuery}
+                onChange={(e) => setStockQuery(e.target.value)}
+              />
+              <span className="muted-note">
+                <strong>{displayedStocks.length}件</strong>表示中
+                {stockQuery.trim() && (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    style={{ marginLeft: 8 }}
+                    onClick={() => setStockQuery('')}
+                  >
+                    条件クリア
+                  </button>
+                )}
+              </span>
             </div>
 
             {/* 銘柄カード一覧 */}
