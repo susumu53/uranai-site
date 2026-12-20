@@ -50,10 +50,14 @@ function assertCleanHtml(html: string, expectedText: string) {
 }
 
 describe('React SSR smoke tests', () => {
-  it('renders App root cleanly', () => {
+  it('renders App root cleanly with accessible year input and month/day selects', () => {
     const html = renderToString(<App />);
     assertCleanHtml(html, '天命堂');
     expect(html).toContain('総合鑑定書');
+    expect(html).toContain('aria-label="生年"');
+    expect(html).toContain('aria-label="生月"');
+    expect(html).toContain('aria-label="生日"');
+    expect(html).toContain('<select');
   });
 
   it('renders CombinedView cleanly', () => {
@@ -70,14 +74,20 @@ describe('React SSR smoke tests', () => {
     assertCleanHtml(html, '総合鑑定書');
   });
 
-  it('renders ShichuView in both 4-pillar and 3-pillar modes', () => {
+  it('renders ShichuView in both 4-pillar and 3-pillar modes with star meanings and glossary', () => {
     const html4 = renderToString(<ShichuView shichu={sampleShichu4} />);
     assertCleanHtml(html4, '四柱推命式');
     expect(html4).toContain('四柱モード');
+    expect(html4).toContain('あなたの命式に出てくる星の意味');
+    expect(html4).toContain('四柱推命 用語・星一覧ガイド');
+    expect(html4).toContain('この期の意味・テーマ');
+    expect(html4).toContain('ルーツ・幼年期');
+    expect(html4).toContain('仕事・才能の中心');
 
     const html3 = renderToString(<ShichuView shichu={sampleShichu3} />);
     assertCleanHtml(html3, '三柱モード');
     expect(html3).toContain('時柱不明');
+    expect(html3).toContain('空亡（天中殺）');
   });
 
   it('renders SeimeiView in shinjitai and kyujitai modes', () => {

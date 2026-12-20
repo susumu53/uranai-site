@@ -13,6 +13,14 @@ export interface PersonFormState {
   givenName: string;
 }
 
+export function getDaysInMonth(yearStr: string, monthStr: string): number {
+  const y = Number(yearStr);
+  const m = Number(monthStr);
+  if (!Number.isInteger(m) || m < 1 || m > 12) return 31;
+  const safeYear = Number.isInteger(y) && y >= 1900 && y <= 2100 ? y : 2000;
+  return new Date(Date.UTC(safeYear, m, 0)).getUTCDate();
+}
+
 export function validateBirthDate(yearStr: string, monthStr: string, dayStr: string): string | null {
   const y = Number(yearStr);
   const m = Number(monthStr);
@@ -85,6 +93,30 @@ export function InputPanel({
 }: InputPanelProps) {
   const update = (patch: Partial<PersonFormState>) => onChange({ ...form, ...patch });
 
+  const daysInMonth = getDaysInMonth(form.year, form.month);
+  const handleYearChange = (raw: string) => {
+    const digits = raw.replace(/\D/g, '').slice(0, 4);
+    const maxDay = getDaysInMonth(digits, form.month);
+    const currentDay = Number(form.day);
+    update({
+      year: digits,
+      day: Number.isInteger(currentDay) && currentDay > maxDay ? String(maxDay) : form.day,
+    });
+  };
+  const handleMonthChange = (nextMonth: string) => {
+    const maxDay = getDaysInMonth(form.year, nextMonth);
+    const currentDay = Number(form.day);
+    update({
+      month: nextMonth,
+      day: Number.isInteger(currentDay) && currentDay > maxDay ? String(maxDay) : form.day,
+    });
+  };
+
+  const monthOptions = Array.from({ length: 12 }, (_, i) => i + 1);
+  const dayOptions = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const hourOptions = Array.from({ length: 24 }, (_, i) => i);
+  const minuteOptions = Array.from({ length: 60 }, (_, i) => i);
+
   return (
     <section className="kantei-frame input-panel" aria-label="鑑定対象の情報入力">
       <div className="input-panel__header">
@@ -110,72 +142,94 @@ export function InputPanel({
         </div>
       </div>
 
-      <div className="form-grid">
+      <div className="form-grid form-grid--profile">
         <div className="form-group">
           <label className="form-label" htmlFor="birth-year">生年月日（西暦）</label>
-          <div className="form-row">
-            <input
-              id="birth-year"
-              className="input-field"
-              type="number"
-              min={1900}
-              max={2100}
-              value={form.year}
-              onChange={(e) => update({ year: e.target.value })}
-              aria-label="生年"
-            />
-            <span className="muted-note">年</span>
-            <input
-              className="input-field"
-              type="number"
-              min={1}
-              max={12}
-              style={{ maxWidth: 72 }}
-              value={form.month}
-              onChange={(e) => update({ month: e.target.value })}
-              aria-label="生月"
-            />
-            <span className="muted-note">月</span>
-            <input
-              className="input-field"
-              type="number"
-              min={1}
-              max={31}
-              style={{ maxWidth: 72 }}
-              value={form.day}
-              onChange={(e) => update({ day: e.target.value })}
-              aria-label="生日"
-            />
-            <span className="muted-note">日</span>
+          <div className="date-select-group">
+            <label className="unit-field">
+              <input
+                id="birth-year"
+                className="input-field input-field--year"
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="1995"
+                value={form.year}
+                onChange={(e) => handleYearChange(e.target.value)}
+                aria-label="生年"
+              />
+              <span className="unit-label">年</span>
+            </label>
+            <label className="unit-field">
+              <select
+                className="select-field select-field--compact"
+                value={form.month}
+                onChange={(e) => handleMonthChange(e.target.value)}
+                aria-label="生月"
+              >
+                {monthOptions.map((m) => (
+                  <option key={m} value={String(m)}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <span className="unit-label">月</span>
+            </label>
+            <label className="unit-field">
+              <select
+                className="select-field select-field--compact"
+                value={form.day}
+                onChange={(e) => update({ day: e.target.value })}
+                aria-label="生日"
+              >
+                {dayOptions.map((d) => (
+                  <option key={d} value={String(d)}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+              <span className="unit-label">日</span>
+            </label>
           </div>
+          <span className="field-hint">※西暦4桁（1900〜2100）を入力し、月・日を選択できます</span>
         </div>
 
         <div className="form-group">
           <label className="form-label" htmlFor="birth-hour">出生時刻（任意）</label>
-          <div className="form-row">
-            <input
-              id="birth-hour"
-              className="input-field"
-              type="number"
-              min={0}
-              max={23}
-              disabled={form.unknownTime}
-              value={form.hour}
-              onChange={(e) => update({ hour: e.target.value })}
-              aria-label="出生時"
-            />
-            <span className="muted-note">時</span>
-            <input
-              className="input-field"
-              type="number"
-              min={0}
-              max={59}
-              disabled={form.unknownTime}
-              value={form.minute}
-              onChange={(e) => update({ minute: e.target.value })}
-              aria-label="出生分"
-            />
-            <span className="muted-note">分</span>
+          <div className="date-select-group">
+            <label className="unit-field">
+              <select
+                id="birth-hour"
+                className="select-field select-field--compact"
+                disabled={form.unknownTime}
+                value={form.hour}
+                onChange={(e) => update({ hour: e.target.value })}
+                aria-label="出生時"
+              >
+                {hourOptions.map((h) => (
+                  <option key={h} value={String(h)}>
+                    {String(h).padStart(2, '0')}
+                  </option>
+                ))}
+              </select>
+              <span className="unit-label">時</span>
+            </label>
+            <label className="unit-field">
+              <select
+                className="select-field select-field--compact"
+                disabled={form.unknownTime}
+                value={form.minute}
+                onChange={(e) => update({ minute: e.target.value })}
+                aria-label="出生分"
+              >
+                {minuteOptions.map((m) => (
+                  <option key={m} value={String(m)}>
+                    {String(m).padStart(2, '0')}
+                  </option>
+                ))}
+              </select>
+              <span className="unit-label">分</span>
+            </label>
           </div>
           <label className="checkbox-row">
             <input
@@ -188,22 +242,8 @@ export function InputPanel({
         </div>
 
         <div className="form-group">
-          <label className="form-label" htmlFor="gender-select">性別（大運の算出に使用）</label>
-          <select
-            id="gender-select"
-            className="select-field"
-            value={form.gender}
-            onChange={(e) => update({ gender: e.target.value as Gender })}
-          >
-            <option value="female">女性</option>
-            <option value="male">男性</option>
-            <option value="unknown">指定しない（大運を省略）</option>
-          </select>
-        </div>
-
-        <div className="form-group">
           <label className="form-label" htmlFor="surname-input">本名（姓・名）</label>
-          <div className="form-row">
+          <div className="name-input-row">
             <input
               id="surname-input"
               className="input-field"
@@ -224,23 +264,42 @@ export function InputPanel({
           </div>
         </div>
 
-        <div className="form-group">
-          <span className="form-label">姓名判断の漢字画数</span>
-          <div className="segmented" role="group" aria-label="漢字画数モード">
-            <button
-              type="button"
-              className={`segmented__btn ${kanjiMode === 'shinjitai' ? 'segmented__btn--active' : ''}`}
-              onClick={() => onKanjiModeChange('shinjitai')}
+        <div className="form-group form-group--split">
+          <div>
+            <label className="form-label" htmlFor="gender-select" style={{ display: 'block', marginBottom: 6 }}>
+              性別（大運の算出に使用）
+            </label>
+            <select
+              id="gender-select"
+              className="select-field"
+              value={form.gender}
+              onChange={(e) => update({ gender: e.target.value as Gender })}
             >
-              新字体（現代）
-            </button>
-            <button
-              type="button"
-              className={`segmented__btn ${kanjiMode === 'kyujitai' ? 'segmented__btn--active' : ''}`}
-              onClick={() => onKanjiModeChange('kyujitai')}
-            >
-              旧字体（康熙字典）
-            </button>
+              <option value="female">女性</option>
+              <option value="male">男性</option>
+              <option value="unknown">指定しない（大運を省略）</option>
+            </select>
+          </div>
+          <div>
+            <span className="form-label" style={{ display: 'block', marginBottom: 6 }}>
+              姓名判断の漢字画数
+            </span>
+            <div className="segmented segmented--full" role="group" aria-label="漢字画数モード">
+              <button
+                type="button"
+                className={`segmented__btn ${kanjiMode === 'shinjitai' ? 'segmented__btn--active' : ''}`}
+                onClick={() => onKanjiModeChange('shinjitai')}
+              >
+                新字体（現代）
+              </button>
+              <button
+                type="button"
+                className={`segmented__btn ${kanjiMode === 'kyujitai' ? 'segmented__btn--active' : ''}`}
+                onClick={() => onKanjiModeChange('kyujitai')}
+              >
+                旧字体（康熙字典）
+              </button>
+            </div>
           </div>
         </div>
       </div>

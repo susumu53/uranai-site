@@ -8,4 +8,5 @@
 | 6 | 総合鑑定・相性診断エンジン実装（TDD） | done | 4/4テストPASS |
 | 7 | SNS姓名判断 & SNS命名エンジン実装（TDD） | done | 6/6テストPASS |
 | 8 | 伝統的・本格鑑定書風UIデザイン & 各画面実装 | done | build成功（JS 400.82kB / gzip 137.66kB） |
-| 9 | 総合検証（テスト・ビルド・スモークテスト）& README作成 | done | 単体テスト・React描画スモークテスト37/37 PASS・ビルド通過（Chromeリモートデバッグ未有効のため実ブラウザ自動操作のみ未実施） |
+| 9 | 総合検証 & README作成 & GitHub Pages初回公開 | done | https://susumu53.github.io/uranai-site/ 公開済み |
+| 10 | 生年月日・時刻入力フォーム改善 & 四柱推命の意味解説充実 | done | 入力欄レイアウト修正・星の意味一覧・用語ガイド追加 |

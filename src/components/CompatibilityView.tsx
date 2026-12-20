@@ -3,7 +3,7 @@ import { calculateShichu, type ShichuResult, type Gender } from '../engine/shich
 import { calculateSeimei, type SeimeiResult } from '../engine/seimei/calculator';
 import type { KanjiMode } from '../engine/seimei/strokes';
 import { calculateCompatibility } from '../engine/compatibility/calculator';
-import { validateBirthDate, type PersonFormState } from './InputPanel';
+import { getDaysInMonth, validateBirthDate, type PersonFormState } from './InputPanel';
 
 interface CompatibilityViewProps {
   primaryShichu: ShichuResult;
@@ -34,6 +34,28 @@ export function CompatibilityView({
   const update = (patch: Partial<PersonFormState>) => setPartner((prev) => ({ ...prev, ...patch }));
 
   const dateError = validateBirthDate(partner.year, partner.month, partner.day);
+  const daysInMonth = getDaysInMonth(partner.year, partner.month);
+  const handleYearChange = (raw: string) => {
+    const digits = raw.replace(/\D/g, '').slice(0, 4);
+    const maxDay = getDaysInMonth(digits, partner.month);
+    const currentDay = Number(partner.day);
+    update({
+      year: digits,
+      day: Number.isInteger(currentDay) && currentDay > maxDay ? String(maxDay) : partner.day,
+    });
+  };
+  const handleMonthChange = (nextMonth: string) => {
+    const maxDay = getDaysInMonth(partner.year, nextMonth);
+    const currentDay = Number(partner.day);
+    update({
+      month: nextMonth,
+      day: Number.isInteger(currentDay) && currentDay > maxDay ? String(maxDay) : partner.day,
+    });
+  };
+  const monthOptions = Array.from({ length: 12 }, (_, i) => i + 1);
+  const dayOptions = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const hourOptions = Array.from({ length: 24 }, (_, i) => i);
+  const minuteOptions = Array.from({ length: 60 }, (_, i) => i);
 
   const partnerShichu = useMemo(() => {
     if (dateError) return null;
@@ -113,72 +135,93 @@ export function CompatibilityView({
             </div>
 
             <div className="kantei-frame--subtle" style={{ marginBottom: 20 }}>
-              <div className="form-grid">
+              <div className="form-grid form-grid--profile">
                 <div className="form-group">
                   <label className="form-label" htmlFor="partner-year">生年月日（西暦）</label>
-                  <div className="form-row">
-                    <input
-                      id="partner-year"
-                      className="input-field"
-                      type="number"
-                      min={1900}
-                      max={2100}
-                      value={partner.year}
-                      onChange={(e) => update({ year: e.target.value })}
-                      aria-label="お相手の生年"
-                    />
-                    <span className="muted-note">年</span>
-                    <input
-                      className="input-field"
-                      type="number"
-                      min={1}
-                      max={12}
-                      style={{ maxWidth: 68 }}
-                      value={partner.month}
-                      onChange={(e) => update({ month: e.target.value })}
-                      aria-label="お相手の生月"
-                    />
-                    <span className="muted-note">月</span>
-                    <input
-                      className="input-field"
-                      type="number"
-                      min={1}
-                      max={31}
-                      style={{ maxWidth: 68 }}
-                      value={partner.day}
-                      onChange={(e) => update({ day: e.target.value })}
-                      aria-label="お相手の生日"
-                    />
-                    <span className="muted-note">日</span>
+                  <div className="date-select-group">
+                    <label className="unit-field">
+                      <input
+                        id="partner-year"
+                        className="input-field input-field--year"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={4}
+                        placeholder="1993"
+                        value={partner.year}
+                        onChange={(e) => handleYearChange(e.target.value)}
+                        aria-label="お相手の生年"
+                      />
+                      <span className="unit-label">年</span>
+                    </label>
+                    <label className="unit-field">
+                      <select
+                        className="select-field select-field--compact"
+                        value={partner.month}
+                        onChange={(e) => handleMonthChange(e.target.value)}
+                        aria-label="お相手の生月"
+                      >
+                        {monthOptions.map((m) => (
+                          <option key={m} value={String(m)}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="unit-label">月</span>
+                    </label>
+                    <label className="unit-field">
+                      <select
+                        className="select-field select-field--compact"
+                        value={partner.day}
+                        onChange={(e) => update({ day: e.target.value })}
+                        aria-label="お相手の生日"
+                      >
+                        {dayOptions.map((d) => (
+                          <option key={d} value={String(d)}>
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="unit-label">日</span>
+                    </label>
                   </div>
                 </div>
 
                 <div className="form-group">
                   <label className="form-label" htmlFor="partner-hour">出生時刻（任意）</label>
-                  <div className="form-row">
-                    <input
-                      id="partner-hour"
-                      className="input-field"
-                      type="number"
-                      min={0}
-                      max={23}
-                      disabled={partner.unknownTime}
-                      value={partner.hour}
-                      onChange={(e) => update({ hour: e.target.value })}
-                      aria-label="お相手の出生時"
-                    />
-                    <span className="muted-note">時</span>
-                    <input
-                      className="input-field"
-                      type="number"
-                      min={0}
-                      max={59}
-                      disabled={partner.unknownTime}
-                      value={partner.minute}
-                      onChange={(e) => update({ minute: e.target.value })}
-                      aria-label="お相手の出生分"
-                    />
-                    <span className="muted-note">分</span>
+                  <div className="date-select-group">
+                    <label className="unit-field">
+                      <select
+                        id="partner-hour"
+                        className="select-field select-field--compact"
+                        disabled={partner.unknownTime}
+                        value={partner.hour}
+                        onChange={(e) => update({ hour: e.target.value })}
+                        aria-label="お相手の出生時"
+                      >
+                        {hourOptions.map((h) => (
+                          <option key={h} value={String(h)}>
+                            {String(h).padStart(2, '0')}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="unit-label">時</span>
+                    </label>
+                    <label className="unit-field">
+                      <select
+                        className="select-field select-field--compact"
+                        disabled={partner.unknownTime}
+                        value={partner.minute}
+                        onChange={(e) => update({ minute: e.target.value })}
+                        aria-label="お相手の出生分"
+                      >
+                        {minuteOptions.map((m) => (
+                          <option key={m} value={String(m)}>
+                            {String(m).padStart(2, '0')}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="unit-label">分</span>
+                    </label>
                   </div>
                   <label className="checkbox-row">
                     <input
@@ -191,22 +234,8 @@ export function CompatibilityView({
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label" htmlFor="partner-gender">性別</label>
-                  <select
-                    id="partner-gender"
-                    className="select-field"
-                    value={partner.gender}
-                    onChange={(e) => update({ gender: e.target.value as Gender })}
-                  >
-                    <option value="male">男性</option>
-                    <option value="female">女性</option>
-                    <option value="unknown">指定しない</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
                   <label className="form-label" htmlFor="partner-surname">本名（任意・入力で姓名相性も診断）</label>
-                  <div className="form-row">
+                  <div className="name-input-row">
                     <input
                       id="partner-surname"
                       className="input-field"
@@ -225,6 +254,20 @@ export function CompatibilityView({
                       aria-label="お相手の名"
                     />
                   </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label" htmlFor="partner-gender">性別</label>
+                  <select
+                    id="partner-gender"
+                    className="select-field"
+                    value={partner.gender}
+                    onChange={(e) => update({ gender: e.target.value as Gender })}
+                  >
+                    <option value="male">男性</option>
+                    <option value="female">女性</option>
+                    <option value="unknown">指定しない</option>
+                  </select>
                 </div>
               </div>
               {dateError && (

@@ -359,21 +359,118 @@ export const TWELVE_STAGES = [
 export type TwelveStage = (typeof TWELVE_STAGES)[number];
 
 export const TWELVE_STAGE_INFO: Readonly<
-  Record<TwelveStage, { energy: number; description: string }>
+  Record<TwelveStage, { energy: number; short: string; description: string }>
 > = {
-  長生: { energy: 9, description: '伸びゆく春の芽吹き。素直な学習力と周囲の引き立てに恵まれる星。' },
-  沐浴: { energy: 7, description: '自由な感性と華やかさ。枠にとらわれない発想と表現力で人を魅了する星。' },
-  冠帯: { energy: 10, description: '社会へ踏み出す凛々しい勢い。向上心と華やかな存在感を持つ星。' },
-  建禄: { energy: 11, description: '着実に足場を固め発展する力。現実的な実行力と安定感に優れた星。' },
-  帝旺: { energy: 12, description: '頂点を極める強大なエネルギー。強い自立心と人を率いる器を宿す星。' },
-  衰: { energy: 8, description: '円熟した知恵と落ち着き。経験から学び穏やかに周囲を導く星。' },
-  病: { energy: 4, description: '豊かな想像力と繊細な優しさ。芸術・企画・癒やしの分野で閃きが冴える星。' },
-  死: { energy: 2, description: '静かな集中と深い洞察力。物事の本質を極める職人気質の星。' },
-  墓: { energy: 5, description: '知識や財を守り育てる探究心。コツコツと深い蓄積を作る星。' },
-  絶: { energy: 1, description: '枠を超えた直感と変化の力。ゼロから新しい発想を生む自由人の星。' },
-  胎: { energy: 3, description: '無限の可能性を宿す企画力。好奇心旺盛で多角的に挑戦する星。' },
-  養: { energy: 6, description: '周囲から愛され育まれる福徳。穏やかな調和力と引き立て運の星。' },
+  長生: { energy: 9, short: '芽吹き・成長', description: '伸びゆく春の芽吹き。素直な学習力と周囲の引き立てに恵まれる星。' },
+  沐浴: { energy: 7, short: '自由・華やぎ', description: '自由な感性と華やかさ。枠にとらわれない発想と表現力で人を魅了する星。' },
+  冠帯: { energy: 10, short: '向上心・勢い', description: '社会へ踏み出す凛々しい勢い。向上心と華やかな存在感を持つ星。' },
+  建禄: { energy: 11, short: '実行・安定', description: '着実に足場を固め発展する力。現実的な実行力と安定感に優れた星。' },
+  帝旺: { energy: 12, short: '頂点・統率', description: '頂点を極める強大なエネルギー。強い自立心と人を率いる器を宿す星。' },
+  衰: { energy: 8, short: '円熟・知恵', description: '円熟した知恵と落ち着き。経験から学び穏やかに周囲を導く星。' },
+  病: { energy: 4, short: '想像力・繊細', description: '豊かな想像力と繊細な優しさ。芸術・企画・癒やしの分野で閃きが冴える星。' },
+  死: { energy: 2, short: '集中・洞察', description: '静かな集中と深い洞察力。物事の本質を極める職人気質の星。' },
+  墓: { energy: 5, short: '探究・蓄積', description: '知識や財を守り育てる探究心。コツコツと深い蓄積を作る星。' },
+  絶: { energy: 1, short: '直感・変革', description: '枠を超えた直感と変化の力。ゼロから新しい発想を生む自由人の星。' },
+  胎: { energy: 3, short: '企画・可能性', description: '無限の可能性を宿す企画力。好奇心旺盛で多角的に挑戦する星。' },
+  養: { energy: 6, short: '調和・愛され', description: '周囲から愛され育まれる福徳。穏やかな調和力と引き立て運の星。' },
 };
+
+// 四つの柱（年柱・月柱・日柱・時柱）の意味
+export const PILLAR_MEANINGS: Readonly<
+  Record<
+    '年柱' | '月柱' | '日柱' | '時柱',
+    { short: string; ageRange: string; description: string }
+  >
+> = {
+  年柱: {
+    short: 'ルーツ・幼年期',
+    ageRange: '0〜20歳頃',
+    description:
+      '生まれ育った環境や家系、社会全体に対する第一印象を表します。人生前半の土台となる運気です。',
+  },
+  月柱: {
+    short: '仕事・才能の中心',
+    ageRange: '20〜40歳頃',
+    description:
+      '四柱推命で最も重視される柱のひとつ。社会的な役割・仕事運・適職・発揮しやすい才能の中心を示します。',
+  },
+  日柱: {
+    short: '本質・配偶者',
+    ageRange: '40〜60歳頃',
+    description:
+      'あなたの素の性格・魂の核（日主）と、身近なパートナー・家庭運・恋愛傾向を表します。',
+  },
+  時柱: {
+    short: '晩年・目標',
+    ageRange: '60歳以降',
+    description:
+      '人生の後半戦や最終的な到達点、仕事以外のプライベートな顔・目下や子どもとの縁を表します。',
+  },
+};
+
+// 初心者にもわかりやすい四柱推命の基本用語集
+export const SHICHU_GLOSSARY: ReadonlyArray<{ term: string; short: string; description: string }> = [
+  {
+    term: '命式（めいしき）',
+    short: '生まれ持った運の設計図',
+    description: '生年月日時を「年・月・日・時」の4つの柱（干支）に置き換えた一覧表です。その人の気質や強み、運の流れが詰まっています。',
+  },
+  {
+    term: '天干（てんかん）',
+    short: '精神・外に出る気質',
+    description: '命式の上段に並ぶ甲〜癸の10種類。考え方や理想、周囲から見えやすい雰囲気を表します。',
+  },
+  {
+    term: '地支（ちし）',
+    short: '現実・環境・行動',
+    description: '命式の下段に並ぶ子〜亥（十二支）の12種類。季節や環境、実際の行動パターン、現実世界の運気を表します。',
+  },
+  {
+    term: '蔵干（ぞうかん）',
+    short: '内面に秘めた本音',
+    description: '地支の中に隠れている天干のこと。普段は表に出にくくても、内面の価値観や人生のここ一番で強く働く力です。',
+  },
+  {
+    term: '日主（にっしゅ）',
+    short: 'あなた自身を表す核',
+    description: '日柱の上段（天干）にある漢字のこと。四柱推命ではこの日主を基準に、他のすべての星との関係（通変星・十二運）を読み解きます。',
+  },
+  {
+    term: '通変星（つうへんせい）',
+    short: '才能・性質・人との関わり方',
+    description: '日主と他の天干との関係から導く10種類の星。得意な役割・行動のクセ・人間関係や仕事での強みが分かります。',
+  },
+  {
+    term: '中心星（ちゅうしんせい）',
+    short: '命式を代表するメインの星',
+    description: '月柱の蔵干（本気）から導く通変星。社会的な顔や仕事で最も活きやすい主軸の才能を表します。',
+  },
+  {
+    term: '十二運（じゅうにうん）',
+    short: 'エネルギーの質と強さ',
+    description: '人の一生（誕生〜成熟〜再生）になぞらえて、運気の勢いやエネルギーの使い方を12段階で表したものです。',
+  },
+  {
+    term: '五行（ごぎょう）',
+    short: '木・火・土・金・水の5要素',
+    description: '自然界の気の流れを5つに分けたもの。過不足を知り、足りない気を暮らしや名前・SNS名で補うと調和が整います。',
+  },
+  {
+    term: '空亡（くうぼう／天中殺）',
+    short: '見直しと充電の時期',
+    description: '干支の巡りで天の気が抜ける2つの干支。悪い時期ではなく、大きな新規挑戦より学び・整理・基盤づくりに最適な充電期間です。',
+  },
+  {
+    term: '大運（たいうん）',
+    short: '10年ごとの人生の季節',
+    description: '年干の陰陽と性別から順行・逆行を決め、約10年ごとに移り変わる大きな環境運・人生テーマの流れを見ます。',
+  },
+  {
+    term: '年運（ねんうん）',
+    short: '1年ごとの運気テーマ',
+    description: 'その年の干支から読み解く1年間の追い風やテーマ。大運という「季節」の中で吹く「今年の風」のようなものです。',
+  },
+];
 
 // 各天干の「長生」にあたる地支インデックス（陽干は順行、陰干は逆行）
 const CHANGSHENG_INDEX: Readonly<Record<HeavenlyStem, number>> = {
