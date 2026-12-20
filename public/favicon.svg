@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="天命堂">
+  <rect width="64" height="64" rx="10" fill="#f7f2e7"/>
+  <rect x="6" y="6" width="52" height="52" rx="6" fill="#b43a2a"/>
+  <rect x="9.5" y="9.5" width="45" height="45" rx="4" fill="none" stroke="#fdfbf6" stroke-width="1.8" stroke-opacity="0.72"/>
+  <g fill="#fdfbf6" font-family="'Yu Mincho','Hiragino Mincho ProN','MS PMincho',serif" font-weight="700" font-size="18" text-anchor="middle" dominant-baseline="central">
+    <text x="42" y="23">天</text>
+    <text x="42" y="42">命</text>
+    <text x="22" y="23">堂</text>
+    <text x="22" y="42">印</text>
+  </g>
+</svg>

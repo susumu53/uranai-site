@@ -9,7 +9,7 @@ import {
   type TenGod,
   type TwelveStage,
 } from '../shichu/constants';
-import type { ShichuResult } from '../shichu/calculator';
+import type { DayMasterStrength, ShichuResult } from '../shichu/calculator';
 import type { SeimeiResult } from '../seimei/calculator';
 import type { KanjiMode } from '../seimei/strokes';
 import type { Kaku81Entry, LuckRank } from '../../data/kaku81';
@@ -48,6 +48,7 @@ export interface BusinessYearlyPlan {
 export interface BusinessFortuneResult {
   overallScore: number;
   overallRank: LuckRank;
+  dayMasterStrength: DayMasterStrength;
   wealthElement: Element;
   wealthElementInfo: (typeof ELEMENT_INFO)[Element];
   weakElement: Element;
@@ -368,6 +369,7 @@ export function calculateBusinessFortune(
   );
 
   const wealthActions = [
+    `日主の勢い（${shichu.dayMasterStrength.level}）：${shichu.dayMasterStrength.businessAdvice}`,
     `財布・名刺入れ・仕事道具には、あなたの「財の五行：${wealthElement}」の色（${wealthElementInfo.luckyColor}）や吉方位（${wealthElementInfo.direction}）を意識して取り入れると金運の巡りが高まります。`,
     `命式全体の調和を整える「不足五行：${weakElement}」（${weakElementInfo.luckyColor}・${weakElementInfo.direction}）をデスク環境やプロフィールカラーに添えると、判断力と粘り強さが安定します。`,
     `あなたの勝ちパターンは「${archetype.title}」。収益モデルは「${archetype.revenueModel}」を軸に設計するのが最も無理なく利益が伸びます。`,
@@ -377,6 +379,7 @@ export function calculateBusinessFortune(
   return {
     overallScore,
     overallRank: scoreToRank(overallScore),
+    dayMasterStrength: shichu.dayMasterStrength,
     wealthElement,
     wealthElementInfo,
     weakElement,

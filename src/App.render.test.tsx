@@ -64,6 +64,8 @@ describe('React SSR smoke tests', () => {
     expect(html).toContain('tab-nav__row--featured');
     expect(html).toContain('tab-nav__btn--featured');
     expect(html).toContain('tab-nav__row--grid6');
+    expect(html).toContain('入力欄をたたむ');
+    expect(html).toContain('Xで結果をシェア');
   });
 
   it('renders CombinedView cleanly', () => {
@@ -92,6 +94,7 @@ describe('React SSR smoke tests', () => {
     expect(html4).toContain('仕事・才能の中心');
     expect(html4).toContain('term-trigger');
     expect(html4).toContain('クリックすると');
+    expect(html4).toMatch(/身旺|中和|身弱/);
 
     const html3 = renderToString(<ShichuView shichu={sampleShichu3} />);
     assertCleanHtml(html3, '三柱モード');
@@ -198,8 +201,10 @@ describe('React SSR smoke tests', () => {
     expect(withSeimei).toContain('免責事項');
     expect(withSeimei).toContain('気になる企業名・銘柄名の画数＆相性占い');
     expect(withSeimei).toContain('あなたの蔵干通変星からみた相性銘柄の傾向');
-    expect(withSeimei).toContain('総合おすすめ');
+    expect(withSeimei).toContain('相性厳選（上位）');
     expect(withSeimei).toContain('占術相性スコアの算出方法（6軸・100点満点で厳選）');
+    expect(withSeimei).toContain('Xで結果をシェア');
+    expect(withSeimei).toMatch(/身旺|中和|身弱/);
     expect(withSeimei).toContain('全市場');
     expect(withSeimei).toContain('大吉画数');
     expect(withSeimei).toContain('別の相性銘柄をピックアップ');

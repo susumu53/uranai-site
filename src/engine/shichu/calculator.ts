@@ -11,6 +11,7 @@ import {
   getTwelveStage,
   getTenGod,
   getEmptyBranches,
+  generates,
   type Element,
   type HeavenlyStem,
   type EarthlyBranch,
@@ -72,6 +73,17 @@ export interface NenUnItem {
   isCurrentYear: boolean;
 }
 
+export type DayMasterStrengthLevel = '身旺' | '中和' | '身弱';
+
+export interface DayMasterStrength {
+  level: DayMasterStrengthLevel;
+  score: number; // 0..100
+  gotSeason: boolean; // 得令（月支が比劫・印星）
+  label: string;
+  summary: string;
+  businessAdvice: string;
+}
+
 export interface ShichuResult {
   input: ShichuInput;
   threePillarMode: boolean;
@@ -88,6 +100,7 @@ export interface ShichuResult {
   weakElements: Element[];
   primaryWeakElement: Element;
   dayMasterProfile: (typeof STEM_INFO)[HeavenlyStem];
+  dayMasterStrength: DayMasterStrength;
   mainStar: TenGod;
   mainStarInfo: (typeof TEN_GOD_INFO)[TenGod];
   currentAge: number;
@@ -263,6 +276,71 @@ export function calculateShichu(input: ShichuInput): ShichuResult {
 
   const emptyBranches = getEmptyBranches(dayStem, dayBranch);
   const dayMasterProfile = STEM_INFO[dayStem];
+  const dayEl = dayMasterProfile.element;
+  const isSupportEl = (el: Element) => el === dayEl || generates(el, dayEl);
+  const gotSeason = isSupportEl(monthPillar.branchElement);
+
+  let supportWeight = 0;
+  let totalWeight = 0;
+  for (const p of activePillars) {
+    if (p.label !== '日柱') {
+      totalWeight += 10;
+      if (isSupportEl(p.stemElement)) supportWeight += 10;
+    }
+    totalWeight += 14;
+    if (isSupportEl(p.branchElement)) supportWeight += 14;
+  }
+  const supportRatio = totalWeight > 0 ? supportWeight / totalWeight : 0.5;
+  const vitalityBonus =
+    dayPillar.twelveStage === '長生' ||
+    dayPillar.twelveStage === '冠帯' ||
+    dayPillar.twelveStage === '建禄' ||
+    dayPillar.twelveStage === '帝旺'
+      ? 12
+      : dayPillar.twelveStage === '沐浴' ||
+        dayPillar.twelveStage === '養' ||
+        dayPillar.twelveStage === '胎'
+      ? 6
+      : dayPillar.twelveStage === '衰'
+      ? 3
+      : 0;
+  const strengthScore = Math.max(
+    0,
+    Math.min(100, Math.round((gotSeason ? 30 : 0) + supportRatio * 58 + vitalityBonus))
+  );
+  const strengthLevel: DayMasterStrengthLevel =
+    strengthScore >= 60 ? '身旺' : strengthScore <= 40 ? '身弱' : '中和';
+  const dayMasterStrength: DayMasterStrength =
+    strengthLevel === '身旺'
+      ? {
+          level: '身旺',
+          score: strengthScore,
+          gotSeason,
+          label: '身旺（エネルギー充実・推進力型）',
+          summary: `日主「${dayStem}（${dayEl}）」を助ける気（比劫・印星）が強く${gotSeason ? '、月支も味方（得令）している' : ''}ため、自分の意志で環境を切り開く力に優れます。`,
+          businessAdvice:
+            '身旺タイプはエネルギーを「財（収入・成果）・食傷（発信・創造）・官（社会責任）」へ外向きに流すほど財運が開けます。独立・新規挑戦・積極的な資産活用と好相性です。',
+        }
+      : strengthLevel === '身弱'
+      ? {
+          level: '身弱',
+          score: strengthScore,
+          gotSeason,
+          label: '身弱（協調・受容・サポート活用型）',
+          summary: `日主「${dayStem}（${dayEl}）」のエネルギーが繊細で、周囲の環境や人の影響を受けやすい傾向があります。無理な単独戦より、仲間・仕組み・知識（印星・比劫）を味方に付けると大きく伸びます。`,
+          businessAdvice:
+            '身弱タイプは一気に大きなリスクを抱えず、信頼できるパートナー・分散投資・専門資格や学びの蓄積を土台にすると財が安定します。体力・メンタルの余白管理も金運の鍵です。',
+        }
+      : {
+          level: '中和',
+          score: strengthScore,
+          gotSeason,
+          label: '中和（安定均衡・柔軟バランス型）',
+          summary: `日主「${dayStem}（${dayEl}）」の勢いが強すぎず弱すぎず、五行のバランスが取れた扱いやすい命式です。攻めと守りを状況に応じて柔軟に切り替えられます。`,
+          businessAdvice:
+            '中和タイプは極端な勝負を避け、中長期の計画的な積み上げと分散バランスを保つことで安定した財運を築けます。年運の追い風に合わせてギアを上げると効果的です。',
+        };
+
   const mainStar = monthPillar.hiddenTenGod;
   const mainStarInfo = TEN_GOD_INFO[mainStar];
   const hasHadBirthday = refMonth > month || (refMonth === month && refDay >= day);
@@ -349,6 +427,7 @@ export function calculateShichu(input: ShichuInput): ShichuResult {
     weakElements,
     primaryWeakElement,
     dayMasterProfile,
+    dayMasterStrength,
     mainStar,
     mainStarInfo,
     currentAge,

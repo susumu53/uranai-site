@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { calculateShichu } from './engine/shichu/calculator';
 import { calculateSeimei } from './engine/seimei/calculator';
 import { calculateCombined } from './engine/combined/calculator';
@@ -7,13 +7,29 @@ import { Header } from './components/Header';
 import { InputPanel, validateBirthDate, type PersonFormState } from './components/InputPanel';
 import { TabNav, TABS, type TabId } from './components/TabNav';
 import { CombinedView } from './components/CombinedView';
-import { ShichuView } from './components/ShichuView';
-import { BiorhythmView } from './components/BiorhythmView';
-import { BusinessView } from './components/BusinessView';
-import { SeimeiView } from './components/SeimeiView';
-import { SnsView } from './components/SnsView';
-import { CompatibilityView } from './components/CompatibilityView';
 import { Footer } from './components/Footer';
+
+// 初期タブ（総合鑑定）以外は遅延読込して初期バンドルを軽量化
+const ShichuView = lazy(() =>
+  import('./components/ShichuView').then((m) => ({ default: m.ShichuView }))
+);
+const BiorhythmView = lazy(() =>
+  import('./components/BiorhythmView').then((m) => ({ default: m.BiorhythmView }))
+);
+const BusinessView = lazy(() =>
+  import('./components/BusinessView').then((m) => ({ default: m.BusinessView }))
+);
+const SeimeiView = lazy(() =>
+  import('./components/SeimeiView').then((m) => ({ default: m.SeimeiView }))
+);
+const SnsView = lazy(() =>
+  import('./components/SnsView').then((m) => ({ default: m.SnsView }))
+);
+const CompatibilityView = lazy(() =>
+  import('./components/CompatibilityView').then((m) => ({ default: m.CompatibilityView }))
+);
+
+const PROFILE_STORAGE_KEY = 'tenmeido:profile:v1';
 
 const VALID_TABS = new Set<TabId>(TABS.map((t) => t.id));
 
@@ -35,12 +51,57 @@ const INITIAL_FORM: PersonFormState = {
   givenName: '花子',
 };
 
+function loadSavedProfile(): { form: PersonFormState; kanjiMode: KanjiMode; loaded: boolean } {
+  if (typeof window === 'undefined') {
+    return { form: INITIAL_FORM, kanjiMode: 'shinjitai', loaded: false };
+  }
+  try {
+    const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!raw) return { form: INITIAL_FORM, kanjiMode: 'shinjitai', loaded: false };
+    const parsed = JSON.parse(raw) as { form?: Partial<PersonFormState>; kanjiMode?: KanjiMode };
+    if (!parsed || typeof parsed !== 'object') {
+      return { form: INITIAL_FORM, kanjiMode: 'shinjitai', loaded: false };
+    }
+    const mode: KanjiMode = parsed.kanjiMode === 'kyujitai' ? 'kyujitai' : 'shinjitai';
+    const nextForm: PersonFormState = {
+      ...INITIAL_FORM,
+      ...(parsed.form ?? {}),
+    };
+    return { form: nextForm, kanjiMode: mode, loaded: true };
+  } catch {
+    return { form: INITIAL_FORM, kanjiMode: 'shinjitai', loaded: false };
+  }
+}
+
+const TAB_FALLBACK = (
+  <article className="kantei-frame">
+    <p className="muted-note">鑑定書を読み込み中…</p>
+  </article>
+);
+
 export default function App() {
+  const saved = useMemo(() => loadSavedProfile(), []);
   const [activeTab, setActiveTab] = useState<TabId>(readTabFromHash);
-  const [form, setForm] = useState<PersonFormState>(INITIAL_FORM);
-  const [kanjiMode, setKanjiMode] = useState<KanjiMode>('shinjitai');
+  const [form, setForm] = useState<PersonFormState>(saved.form);
+  const [kanjiMode, setKanjiMode] = useState<KanjiMode>(saved.kanjiMode);
+  const [hasSavedData, setHasSavedData] = useState<boolean>(saved.loaded);
   const [surnameOverrides, setSurnameOverrides] = useState<Record<number, number>>({});
   const [givenOverrides, setGivenOverrides] = useState<Record<number, number>>({});
+
+  // 入力内容をブラウザの localStorage へ自動保存（サーバー送信なし）
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ form, kanjiMode }));
+      const isDefault =
+        kanjiMode === 'shinjitai' &&
+        (Object.keys(INITIAL_FORM) as Array<keyof PersonFormState>).every(
+          (k) => form[k] === INITIAL_FORM[k]
+        );
+      setHasSavedData(!isDefault);
+    } catch {
+      // プライベートブラウジング等のストレージ制限時は無視
+    }
+  }, [form, kanjiMode]);
 
   // URLハッシュとタブ状態を双方向同期（GitHub Pagesでのリロード404対策）
   useEffect(() => {
@@ -107,6 +168,19 @@ export default function App() {
       ? `${form.surname} ${form.givenName}`.trim()
       : 'あなた';
 
+  const handleResetProfile = () => {
+    setForm(INITIAL_FORM);
+    setKanjiMode('shinjitai');
+    setSurnameOverrides({});
+    setGivenOverrides({});
+    setHasSavedData(false);
+    try {
+      window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+    } catch {
+      // 無視
+    }
+  };
+
   return (
     <div className="app-shell">
       <Header onPrint={() => window.print()} />
@@ -117,8 +191,10 @@ export default function App() {
             form={form}
             kanjiMode={kanjiMode}
             dateError={dateError}
+            hasSavedData={hasSavedData}
             onChange={handleFormChange}
             onKanjiModeChange={handleKanjiModeChange}
+            onReset={handleResetProfile}
           />
 
           <TabNav activeTab={activeTab} onChange={changeTab} />
@@ -152,54 +228,56 @@ export default function App() {
             )
           )}
 
-          {shichu && activeTab === 'shichu' && <ShichuView shichu={shichu} />}
+          <Suspense fallback={TAB_FALLBACK}>
+            {shichu && activeTab === 'shichu' && <ShichuView shichu={shichu} />}
 
-          {shichu && activeTab === 'biorhythm' && <BiorhythmView shichu={shichu} />}
+            {shichu && activeTab === 'biorhythm' && <BiorhythmView shichu={shichu} />}
 
-          {shichu && activeTab === 'business' && (
-            <BusinessView shichu={shichu} seimei={seimei} kanjiMode={kanjiMode} />
-          )}
+            {shichu && activeTab === 'business' && (
+              <BusinessView shichu={shichu} seimei={seimei} kanjiMode={kanjiMode} />
+            )}
 
-          {activeTab === 'seimei' && (
-            <SeimeiView
-              seimei={seimei}
-              kanjiMode={kanjiMode}
-              surnameOverrides={surnameOverrides}
-              givenOverrides={givenOverrides}
-              onKanjiModeChange={handleKanjiModeChange}
-              onOverrideSurname={(idx, val) => {
-                setSurnameOverrides((prev) => {
-                  const next = { ...prev };
-                  if (val === null) delete next[idx];
-                  else next[idx] = val;
-                  return next;
-                });
-              }}
-              onOverrideGiven={(idx, val) => {
-                setGivenOverrides((prev) => {
-                  const next = { ...prev };
-                  if (val === null) delete next[idx];
-                  else next[idx] = val;
-                  return next;
-                });
-              }}
-              onResetOverrides={() => {
-                setSurnameOverrides({});
-                setGivenOverrides({});
-              }}
-            />
-          )}
+            {activeTab === 'seimei' && (
+              <SeimeiView
+                seimei={seimei}
+                kanjiMode={kanjiMode}
+                surnameOverrides={surnameOverrides}
+                givenOverrides={givenOverrides}
+                onKanjiModeChange={handleKanjiModeChange}
+                onOverrideSurname={(idx, val) => {
+                  setSurnameOverrides((prev) => {
+                    const next = { ...prev };
+                    if (val === null) delete next[idx];
+                    else next[idx] = val;
+                    return next;
+                  });
+                }}
+                onOverrideGiven={(idx, val) => {
+                  setGivenOverrides((prev) => {
+                    const next = { ...prev };
+                    if (val === null) delete next[idx];
+                    else next[idx] = val;
+                    return next;
+                  });
+                }}
+                onResetOverrides={() => {
+                  setSurnameOverrides({});
+                  setGivenOverrides({});
+                }}
+              />
+            )}
 
-          {shichu && activeTab === 'sns' && <SnsView shichu={shichu} kanjiMode={kanjiMode} />}
+            {shichu && activeTab === 'sns' && <SnsView shichu={shichu} kanjiMode={kanjiMode} />}
 
-          {shichu && activeTab === 'compatibility' && (
-            <CompatibilityView
-              primaryShichu={shichu}
-              primarySeimei={seimei}
-              primaryLabel={primaryLabel}
-              kanjiMode={kanjiMode}
-            />
-          )}
+            {shichu && activeTab === 'compatibility' && (
+              <CompatibilityView
+                primaryShichu={shichu}
+                primarySeimei={seimei}
+                primaryLabel={primaryLabel}
+                kanjiMode={kanjiMode}
+              />
+            )}
+          </Suspense>
         </div>
       </main>
 

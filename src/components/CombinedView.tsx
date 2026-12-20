@@ -3,6 +3,7 @@ import type { CombinedResult } from '../engine/combined/calculator';
 import type { ShichuResult } from '../engine/shichu/calculator';
 import type { SeimeiResult } from '../engine/seimei/calculator';
 import { HankoBadge } from './HankoBadge';
+import { ShareBar } from './ShareBar';
 
 interface CombinedViewProps {
   combined: CombinedResult;
@@ -78,6 +79,17 @@ export function CombinedView({
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
                 <span className="pill">
                   日主：{shichu.dayPillar.stem}（{shichu.dayMasterProfile.element}）
+                </span>
+                <span
+                  className={`pill ${
+                    shichu.dayMasterStrength.level === '身旺'
+                      ? 'pill--vermilion'
+                      : shichu.dayMasterStrength.level === '身弱'
+                      ? 'pill--indigo'
+                      : 'pill--wood'
+                  }`}
+                >
+                  {shichu.dayMasterStrength.level}
                 </span>
                 <span className="pill">中心星：{shichu.mainStar}</span>
                 <span className="pill pill--indigo">
@@ -177,6 +189,11 @@ export function CombinedView({
               </div>
             </div>
           </div>
+
+          <ShareBar
+            title="総合鑑定の結果をシェア"
+            shareText={`【天命堂】総合鑑定：日主「${shichu.dayPillar.stem}（${shichu.dayMasterProfile.element}・${shichu.dayMasterStrength.level}）」／中心星「${shichu.mainStar}」／総合評価${combined.overallScore}点（${combined.overallRank}） #天命堂 #四柱推命`}
+          />
         </div>
       </div>
     </article>

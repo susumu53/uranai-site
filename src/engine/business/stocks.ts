@@ -33,6 +33,7 @@ export interface StockScoreBreakdown {
 
 // 財運吉数の中でも特に事業・蓄財の中核とされる特選吉数
 const CORE_WEALTH_NUMBERS = new Set([15, 16, 23, 24, 29, 31, 32, 33, 39, 45, 52, 65]);
+const CURATED_STOCK_CODES = new Set(STOCK_CATALOG.map((s) => s.code));
 
 export interface HiddenTenGodStockProfile {
   star: CoreTenGod;
@@ -449,8 +450,13 @@ export function calculateStockCompatibility(
     reasonParts.push(`社名${nameStrokes}画（${totalKaku.rank}・${nameElement}）`);
     reasonParts.push(`コード数霊${codeNumerologySum}（${codeKaku.rank}・${codeElement}）`);
 
+    const individualizedSummary = CURATED_STOCK_CODES.has(stock.code)
+      ? stock.summary
+      : `${market}${stock.sizeLabel ? `（${stock.sizeLabel}）` : ''}・${stock.sector}。社名「${stock.name}」は${nameStrokes}画・${totalKaku.title}（${totalKaku.rank}）、コード数霊${codeNumerologySum}（${codeKaku.rank}）。`;
+
     return {
       ...stock,
+      summary: individualizedSummary,
       market,
       nameStrokes,
       nameRank: totalKaku.rank,

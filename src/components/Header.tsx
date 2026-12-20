@@ -16,7 +16,7 @@ export function Header({ onPrint }: HeaderProps) {
             </div>
             <div>
               <h1 className="brand-title">天命堂</h1>
-              <p className="brand-subtitle">四柱推命・姓名判断・SNS命名 本格鑑定書</p>
+              <p className="brand-subtitle">四柱推命・金運ビジネス・東証全銘柄相性・姓名判断</p>
             </div>
           </div>
           <div className="header-actions no-print">

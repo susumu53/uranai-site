@@ -212,4 +212,21 @@ describe('calculateShichu', () => {
     expect(cur.startAge).toBeLessThanOrEqual(86);
     expect(cur.endAge).toBeGreaterThanOrEqual(86);
   });
+
+  it('computes authentic day master strength (身旺 / 中和 / 身弱)', () => {
+    const res = calculateShichu({
+      year: 1995,
+      month: 8,
+      day: 15,
+      hour: 10,
+      minute: 30,
+      gender: 'female',
+      referenceDate: { year: 2026, month: 12, day: 21 },
+    });
+    expect(['身旺', '中和', '身弱']).toContain(res.dayMasterStrength.level);
+    expect(res.dayMasterStrength.score).toBeGreaterThanOrEqual(0);
+    expect(res.dayMasterStrength.score).toBeLessThanOrEqual(100);
+    expect(res.dayMasterStrength.summary.length).toBeGreaterThan(0);
+    expect(res.dayMasterStrength.businessAdvice.length).toBeGreaterThan(0);
+  });
 });

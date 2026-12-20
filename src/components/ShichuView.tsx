@@ -433,6 +433,21 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                 </button>
               </span>
               <span>
+                <strong>日主の勢い：</strong>
+                <span
+                  className={`pill ${
+                    shichu.dayMasterStrength.level === '身旺'
+                      ? 'pill--vermilion'
+                      : shichu.dayMasterStrength.level === '身弱'
+                      ? 'pill--indigo'
+                      : 'pill--wood'
+                  }`}
+                >
+                  {shichu.dayMasterStrength.level}（{shichu.dayMasterStrength.score}点
+                  {shichu.dayMasterStrength.gotSeason ? '・得令' : ''}）
+                </span>
+              </span>
+              <span>
                 <strong>空亡（天中殺）：</strong>
                 {shichu.emptyBranches.map((eb, i) => (
                   <span key={eb}>
@@ -457,6 +472,27 @@ export function ShichuView({ shichu }: ShichuViewProps) {
             </div>
 
             {/* ===== あなたの命式に出てくる星の意味 ===== */}
+            <div className="kantei-frame--tint" style={{ marginTop: 16 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <strong style={{ fontSize: '0.96rem' }}>
+                  {shichu.dayMasterStrength.label}
+                </strong>
+                <span className="pill">
+                  勢いスコア：{shichu.dayMasterStrength.score} / 100
+                </span>
+                <span className="pill">
+                  {shichu.dayMasterStrength.gotSeason ? '得令（月支の助けあり）' : '失令（環境調和を意識）'}
+                </span>
+              </div>
+              <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)', marginBottom: 4 }}>
+                {shichu.dayMasterStrength.summary}
+              </p>
+              <p style={{ fontSize: '0.85rem', color: 'var(--indigo)' }}>
+                <strong>金運・仕事への活かし方：</strong>
+                {shichu.dayMasterStrength.businessAdvice}
+              </p>
+            </div>
+
             <div style={{ marginTop: 26 }}>
               <h3 className="section-heading">あなたの命式に出てくる星の意味</h3>
               <p className="section-sub">

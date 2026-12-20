@@ -20,6 +20,7 @@ import {
   type StockMatchTier,
 } from '../engine/business/stocks';
 import { HankoBadge } from './HankoBadge';
+import { ShareBar } from './ShareBar';
 import { TermMeaningModal, type SelectedTerm } from './TermMeaningModal';
 
 interface BusinessViewProps {
@@ -183,6 +184,20 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
                   金運・ビジネス特化鑑定 ／ 財の五行：{fortune.wealthElement}（我剋者為財）
                 </p>
                 <h2 className="hero-headline">{fortune.archetype.title}</h2>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6, marginBottom: 4 }}>
+                  <span
+                    className={`pill ${
+                      fortune.dayMasterStrength.level === '身旺'
+                        ? 'pill--vermilion'
+                        : fortune.dayMasterStrength.level === '身弱'
+                        ? 'pill--indigo'
+                        : 'pill--wood'
+                    }`}
+                  >
+                    {fortune.dayMasterStrength.level}（{fortune.dayMasterStrength.score}点）
+                  </span>
+                  <span className="pill">{fortune.dayMasterStrength.gotSeason ? '得令' : '調和型'}</span>
+                </div>
                 <p className="muted-note" style={{ marginTop: 4, fontSize: '0.92rem' }}>
                   {fortune.archetype.tagline}
                 </p>
@@ -312,6 +327,15 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
                 </p>
               )}
             </div>
+
+            <ShareBar
+              title="この金運・相性銘柄の結果をシェア"
+              shareText={`【天命堂】金運タイプ「${fortune.archetype.title}」（${fortune.dayMasterStrength.level}・財の五行：${fortune.wealthElement}）／東証${stockCompat.totalUniverseCount.toLocaleString()}社から占術相性トップ：${stockCompat.recommendedStocks
+                .slice(0, 3)
+                .map((s) => `${s.name}(${s.matchScore}点)`)
+                .join('・')} #天命堂 #四柱推命`}
+              hashPath="#business"
+            />
           </div>
         </div>
       </article>
@@ -474,7 +498,7 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
 
             <div className="disclaimer-box">
               <strong>【免責事項・ご利用上の注意】</strong>
-              本コーナーはJPX公式「東証上場銘柄一覧」と四柱推命の五行・蔵干通変星・社名画数を用いた<strong>占術エンタメ（参考情報）</strong>であり、特定の有価証券の売買を推奨・助言する投資助言ではありません。実際の株価・業績情報は含まず、投資判断は必ずご自身の責任にて行ってください。
+              本コーナーはJPX公式「東証上場銘柄一覧」と四柱推命の五行・蔵干通変星・社名画数を用いた<strong>占術エンタメ（相性・縁起診断）</strong>であり、特定銘柄の売買推奨・投資助言ではありません。実際の株価・業績情報は含まず、投資判断は必ずご自身の責任にて行ってください。
             </div>
 
             {/* 投資スタイル適性 */}
@@ -588,7 +612,7 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
               </summary>
               <p className="muted-note" style={{ marginTop: 8, fontSize: '0.82rem', lineHeight: 1.65 }}>
                 従来の簡易加点では高得点帯に数百社が集中していたため、東証全上場3,696社を以下の6軸で精密採点し、
-                上位層（<strong>最大スコア−6点以内・12〜30件</strong>）だけを「総合おすすめ（厳選）」へ抽出します。
+                上位層（<strong>最大スコア−6点以内・12〜30件</strong>）だけを「相性厳選（上位）」へ抽出します。
               </p>
               <div className="muted-note" style={{ marginTop: 6, fontSize: '0.81rem', lineHeight: 1.65 }}>
                 ① 業種五行×命式バランス（24点：財・補完五行、過多五行減点） ／
@@ -618,7 +642,7 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
                     className={`segmented__btn ${stockFilter === 'recommended' ? 'segmented__btn--active' : ''}`}
                     onClick={() => { setStockFilter('recommended'); resetPaging(); }}
                   >
-                    総合おすすめ（厳選）
+                    相性厳選（上位）
                   </button>
                   <button
                     type="button"

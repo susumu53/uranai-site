@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Gender } from '../engine/shichu/calculator';
 import type { KanjiMode } from '../engine/seimei/strokes';
 
@@ -47,8 +48,10 @@ interface InputPanelProps {
   form: PersonFormState;
   kanjiMode: KanjiMode;
   dateError: string | null;
+  hasSavedData?: boolean;
   onChange: (next: PersonFormState) => void;
   onKanjiModeChange: (mode: KanjiMode) => void;
+  onReset?: () => void;
 }
 
 const SAMPLE_PRESETS: ReadonlyArray<{ label: string; form: PersonFormState; mode: KanjiMode }> = [
@@ -88,10 +91,24 @@ export function InputPanel({
   form,
   kanjiMode,
   dateError,
+  hasSavedData = false,
   onChange,
   onKanjiModeChange,
+  onReset,
 }: InputPanelProps) {
+  const [collapsed, setCollapsed] = useState(false);
   const update = (patch: Partial<PersonFormState>) => onChange({ ...form, ...patch });
+
+  const genderLabel =
+    form.gender === 'female' ? '女性' : form.gender === 'male' ? '男性' : '性別未指定';
+  const nameLabel =
+    form.surname.trim() || form.givenName.trim()
+      ? `${form.surname} ${form.givenName}`.trim()
+      : '本名未入力';
+  const timeLabel = form.unknownTime
+    ? '時刻不明'
+    : `${String(form.hour).padStart(2, '0')}:${String(form.minute).padStart(2, '0')}`;
+  const kanjiLabel = kanjiMode === 'kyujitai' ? '旧字体' : '新字体';
 
   const daysInMonth = getDaysInMonth(form.year, form.month);
   const handleYearChange = (raw: string) => {
@@ -139,9 +156,37 @@ export function InputPanel({
               {preset.label}
             </button>
           ))}
+          {hasSavedData && onReset && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={onReset}
+            >
+              初期値に戻す
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn--primary btn--sm"
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed((c) => !c)}
+          >
+            {collapsed ? '条件を変更する' : '入力欄をたたむ'}
+          </button>
         </div>
       </div>
 
+      {collapsed ? (
+        <div className="input-panel__summary">
+          <span>
+            <strong>{form.year}年{form.month}月{form.day}日</strong> {timeLabel}（{genderLabel}）
+          </span>
+          <span>
+            {nameLabel}（{kanjiLabel}）
+          </span>
+          {hasSavedData && <span className="pill pill--wood">自動保存済み</span>}
+        </div>
+      ) : (
       <div className="form-grid form-grid--profile">
         <div className="form-group">
           <label className="form-label" htmlFor="birth-year">生年月日（西暦）</label>
@@ -303,6 +348,7 @@ export function InputPanel({
           </div>
         </div>
       </div>
+      )}
 
       {dateError && (
         <div className="validation-error" role="alert">
