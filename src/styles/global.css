@@ -1305,6 +1305,90 @@ p {
   align-items: center;
 }
 
+/* ===== 相性セクター・参考株式銘柄 ===== */
+.disclaimer-box {
+  padding: 10px 14px;
+  border: 1px solid var(--border-gold);
+  border-left: 4px solid var(--vermilion);
+  background-color: var(--vermilion-soft);
+  color: #6b261b;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+}
+
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.stock-card {
+  background-color: #fffdf9;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stock-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.stock-code {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--indigo);
+  background-color: var(--indigo-soft);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+  padding: 1px 6px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.stock-name {
+  font-size: 1.04rem;
+  font-weight: 800;
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.stock-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.stock-card__summary {
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+.stock-card__reason {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.stock-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
 /* ===== 五行バランス図 ===== */
 .element-chart-wrap {
   display: grid;

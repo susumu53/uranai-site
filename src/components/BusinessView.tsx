@@ -12,6 +12,10 @@ import {
   calculateBusinessFortune,
   type BusinessStance,
 } from '../engine/business/calculator';
+import {
+  calculateStockCompatibility,
+  evaluateCustomStockName,
+} from '../engine/business/stocks';
 import { suggestArrangements } from '../engine/sns/namer';
 import { HankoBadge } from './HankoBadge';
 import { TermMeaningModal, type SelectedTerm } from './TermMeaningModal';
@@ -31,14 +35,36 @@ const STANCE_PILL_CLASS: Record<BusinessStance, string> = {
 
 export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
   const nameBoxRef = useRef<HTMLDivElement | null>(null);
+  const stockCheckRef = useRef<HTMLDivElement | null>(null);
   const [selectedTerm, setSelectedTerm] = useState<SelectedTerm | null>(null);
   const [bizName, setBizName] = useState('天命堂');
   const [targetMode, setTargetMode] = useState<'wealth' | 'weak'>('wealth');
+  const [stockFilter, setStockFilter] = useState<'recommended' | 'wealth' | 'support' | 'all'>(
+    'recommended'
+  );
+  const [customCompany, setCustomCompany] = useState('トヨタ自動車');
 
   const fortune = useMemo(
     () => calculateBusinessFortune(shichu, seimei),
     [shichu, seimei]
   );
+
+  const stockCompat = useMemo(
+    () => calculateStockCompatibility(shichu, kanjiMode),
+    [shichu, kanjiMode]
+  );
+
+  const customStockEval = useMemo(
+    () => evaluateCustomStockName(customCompany, kanjiMode, shichu),
+    [customCompany, kanjiMode, shichu]
+  );
+
+  const displayedStocks = useMemo(() => {
+    if (stockFilter === 'wealth') return stockCompat.wealthSectorStocks;
+    if (stockFilter === 'support') return stockCompat.supportSectorStocks;
+    if (stockFilter === 'all') return stockCompat.allStocks;
+    return [...stockCompat.wealthSectorStocks, ...stockCompat.supportSectorStocks];
+  }, [stockFilter, stockCompat]);
 
   const nameAnalysis = useMemo(
     () => analyzeBusinessName(bizName, kanjiMode, shichu),
@@ -477,6 +503,256 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      </article>
+
+      {/* ④ 五行相性セクター & 参考株式銘柄 */}
+      <article className="kantei-frame">
+        <div className="chapter-layout chapter-layout--vertical">
+          <div className="vertical-title">
+            <span className="vertical-title__text">相性銘柄考</span>
+            <span className="vertical-title__sub">参考エンタメ</span>
+          </div>
+
+          <div>
+            <h2 className="section-heading">五行相性セクター ＆ 参考株式銘柄</h2>
+            <div className="disclaimer-box">
+              <strong>【免責事項・ご利用上の注意】</strong>
+              本コーナーは四柱推命の五行・姓名判断の画数を用いた<strong>占術エンタメ（参考情報）</strong>であり、特定の有価証券の売買を推奨・助言する投資助言ではありません。実際の株価・業績情報は含まず、投資判断は必ずご自身の責任にて行ってください。
+            </div>
+
+            {/* 投資スタイル適性 */}
+            <div className="kantei-frame--tint" style={{ marginBottom: 18 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <span className="pill pill--vermilion">投資スタイル適性</span>
+                <strong style={{ fontSize: '1.08rem' }}>{stockCompat.investmentStyle.title}</strong>
+                <span className="pill">目安期間：{stockCompat.investmentStyle.holdingHorizon}</span>
+              </div>
+              <p style={{ fontSize: '0.9rem', color: 'var(--ink-secondary)', marginBottom: 6 }}>
+                {stockCompat.investmentStyle.approach}
+              </p>
+              <p style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
+                <strong>今年のスタンス：</strong>
+                {stockCompat.investmentStyle.timingAdvice}
+              </p>
+            </div>
+
+            {/* 相性セクター2カード */}
+            <div className="two-col" style={{ marginBottom: 16 }}>
+              <div className="kantei-frame--subtle">
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                  <span
+                    className="pill"
+                    style={{
+                      color: ELEMENT_INFO[stockCompat.wealthElement].color,
+                      borderColor: ELEMENT_INFO[stockCompat.wealthElement].color,
+                      backgroundColor: ELEMENT_INFO[stockCompat.wealthElement].bgColor,
+                    }}
+                  >
+                    財の五行：{stockCompat.wealthElement}
+                  </span>
+                  <strong>{stockCompat.wealthSector.sectorSummary}</strong>
+                </div>
+                <p style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
+                  {stockCompat.wealthSector.description}
+                </p>
+              </div>
+              <div className="kantei-frame--subtle">
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                  <span
+                    className="pill"
+                    style={{
+                      color: ELEMENT_INFO[stockCompat.supportElement].color,
+                      borderColor: ELEMENT_INFO[stockCompat.supportElement].color,
+                      backgroundColor: ELEMENT_INFO[stockCompat.supportElement].bgColor,
+                    }}
+                  >
+                    補完五行：{stockCompat.supportElement}
+                  </span>
+                  <strong>{stockCompat.supportSector.sectorSummary}</strong>
+                </div>
+                <p style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
+                  {stockCompat.supportSector.description}
+                </p>
+              </div>
+            </div>
+
+            {/* フィルター切替 */}
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+                marginBottom: 12,
+              }}
+              className="no-print"
+            >
+              <h3 className="sub-heading" style={{ marginBottom: 0, borderBottom: 'none' }}>
+                東証プライム代表銘柄の参考例（Yahoo!ファイナンス外部リンク）
+              </h3>
+              <div className="segmented" role="group" aria-label="銘柄フィルター">
+                <button
+                  type="button"
+                  className={`segmented__btn ${stockFilter === 'recommended' ? 'segmented__btn--active' : ''}`}
+                  onClick={() => setStockFilter('recommended')}
+                >
+                  相性8銘柄
+                </button>
+                <button
+                  type="button"
+                  className={`segmented__btn ${stockFilter === 'wealth' ? 'segmented__btn--active' : ''}`}
+                  onClick={() => setStockFilter('wealth')}
+                >
+                  財：{stockCompat.wealthElement}
+                </button>
+                <button
+                  type="button"
+                  className={`segmented__btn ${stockFilter === 'support' ? 'segmented__btn--active' : ''}`}
+                  onClick={() => setStockFilter('support')}
+                >
+                  補：{stockCompat.supportElement}
+                </button>
+                <button
+                  type="button"
+                  className={`segmented__btn ${stockFilter === 'all' ? 'segmented__btn--active' : ''}`}
+                  onClick={() => setStockFilter('all')}
+                >
+                  全20銘柄
+                </button>
+              </div>
+            </div>
+
+            {/* 銘柄カード一覧 */}
+            <div className="stock-grid" style={{ marginBottom: 22 }}>
+              {displayedStocks.map((stock) => {
+                const elInfo = ELEMENT_INFO[stock.element];
+                return (
+                  <div key={stock.code} className="stock-card">
+                    <div className="stock-card__head">
+                      <div>
+                        <span className="stock-code">{stock.code}</span>
+                        <strong className="stock-name">{stock.name}</strong>
+                      </div>
+                      <HankoBadge
+                        rank={stock.nameRank}
+                        size="sm"
+                        solid={stock.nameRank === '大吉'}
+                      />
+                    </div>
+                    <div className="stock-card__tags">
+                      <span
+                        className="pill"
+                        style={{
+                          color: elInfo.color,
+                          borderColor: elInfo.color,
+                          backgroundColor: elInfo.bgColor,
+                        }}
+                      >
+                        {stock.element}
+                      </span>
+                      <span className="pill">{stock.sector}</span>
+                      <span className="pill">{stock.styleTag}</span>
+                      {stock.matchTag !== '通常' && (
+                        <span className="pill pill--vermilion">{stock.matchTag}</span>
+                      )}
+                    </div>
+                    <p className="stock-card__summary">{stock.summary}</p>
+                    <p className="stock-card__reason">
+                      <strong>占術相性 {stock.matchScore}点：</strong>
+                      {stock.matchReason}
+                    </p>
+                    <div className="stock-card__actions no-print">
+                      <a
+                        className="btn btn--ghost btn--sm"
+                        href={stock.yahooUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Yahoo!ファイナンス ↗
+                      </a>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={() => {
+                          setCustomCompany(stock.strokeName);
+                          stockCheckRef.current?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center',
+                          });
+                        }}
+                      >
+                        社名相性を占う
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* 気になる企業名・銘柄名の画数＆相性占い */}
+            <div className="kantei-frame--subtle" ref={stockCheckRef}>
+              <h3 className="section-heading">気になる企業名・銘柄名の画数＆相性占い</h3>
+              <p className="section-sub">
+                日本企業・海外企業・サービス名などを自由に入力すると、社名の画数（81数霊）とあなたの財の五行・不足五行との相性を占います。
+              </p>
+              <div className="form-row" style={{ flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+                <input
+                  className="input-field"
+                  type="text"
+                  style={{ maxWidth: 320, fontSize: '1.05rem', fontWeight: 700 }}
+                  placeholder="例：任天堂 / トヨタ自動車 / Apple"
+                  aria-label="占いたい企業名・銘柄名"
+                  value={customCompany}
+                  onChange={(e) => setCustomCompany(e.target.value)}
+                />
+                <span className="pill">
+                  画数流派：{kanjiMode === 'kyujitai' ? '旧字体' : '新字体'}
+                </span>
+              </div>
+
+              <div className="kantei-frame--tint">
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 10,
+                    marginBottom: 6,
+                  }}
+                >
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                    <strong style={{ fontSize: '1.12rem' }}>
+                      {customStockEval.name || '（未入力）'} — 総画 {customStockEval.totalStrokes}画（
+                      {customStockEval.totalKaku.title}）
+                    </strong>
+                    <span
+                      className={`pill ${
+                        customStockEval.compatibilityMark === '◎ 強相性'
+                          ? 'pill--vermilion'
+                          : customStockEval.compatibilityMark === '○ 良相性'
+                          ? 'pill--wood'
+                          : ''
+                      }`}
+                    >
+                      {customStockEval.compatibilityMark}
+                    </span>
+                    <span className="pill">主五行：{customStockEval.primaryElement}</span>
+                  </div>
+                  <HankoBadge
+                    rank={customStockEval.totalKaku.rank}
+                    size="sm"
+                    solid={customStockEval.totalKaku.rank === '大吉'}
+                  />
+                </div>
+                <p style={{ fontSize: '0.89rem', color: 'var(--ink-secondary)' }}>
+                  {customStockEval.comment}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </article>
