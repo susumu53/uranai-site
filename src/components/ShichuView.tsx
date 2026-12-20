@@ -675,13 +675,20 @@ export function ShichuView({ shichu }: ShichuViewProps) {
               <>
                 <p className="section-sub" style={{ marginTop: -2 }}>
                   あなたの設定：<strong>{shichu.dayun.directionLabel}大運</strong> ／ 立運年齢：
-                  <strong>{shichu.dayun.startAge}歳</strong>（現在の年代を朱色で強調表示）
+                  <strong>{shichu.dayun.startAge}歳</strong> ／ 現在の満年齢：
+                  <strong style={{ color: 'var(--vermilion)' }}>{shichu.currentAge}歳</strong>
+                  （現在の年代を朱色で強調表示）
                 </p>
+                {shichu.dayun.isBeforeStartAge && (
+                  <div className="notice-banner" style={{ marginBottom: 14 }}>
+                    現在（満{shichu.currentAge}歳）は立運前（0〜{shichu.dayun.startAge - 1}歳）のため、命式の「月柱」の運気が土台となる時期です。
+                  </div>
+                )}
                 <div className="table-scroll" style={{ marginBottom: 24 }}>
                   <table className="fortune-table">
                     <thead>
                       <tr>
-                        <th>年齢</th>
+                        <th>年齢（西暦目安）</th>
                         <th>干支</th>
                         <th>五行</th>
                         <th>通変星</th>
@@ -695,12 +702,17 @@ export function ShichuView({ shichu }: ShichuViewProps) {
                         return (
                           <tr key={p.startAge} className={p.isCurrent ? 'is-current' : ''}>
                             <td style={{ whiteSpace: 'nowrap' }}>
-                              {p.startAge}〜{p.endAge}歳
-                              {p.isCurrent && (
-                                <span className="pill pill--vermilion" style={{ marginLeft: 6 }}>
-                                  現在
-                                </span>
-                              )}
+                              <div>
+                                {p.startAge}〜{p.endAge}歳
+                                {p.isCurrent && (
+                                  <span className="pill pill--vermilion" style={{ marginLeft: 6 }}>
+                                    現在
+                                  </span>
+                                )}
+                              </div>
+                              <span className="pillar-meta">
+                                {p.startYear}〜{p.endYear}年頃
+                              </span>
                             </td>
                             <td style={{ whiteSpace: 'nowrap' }}>
                               <button

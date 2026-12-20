@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ELEMENT_INFO,
   TEN_GOD_INFO,
@@ -72,6 +72,10 @@ export function BiorhythmView({ shichu }: BiorhythmViewProps) {
   const [showPhysical, setShowPhysical] = useState(true);
   const [showEmotional, setShowEmotional] = useState(true);
   const [showIntellectual, setShowIntellectual] = useState(true);
+
+  useEffect(() => {
+    setSelectedFortuneIdx(null);
+  }, [shichu.input.year, shichu.input.month, shichu.input.day, shichu.input.gender]);
 
   const fortune = useMemo(
     () =>
@@ -237,6 +241,13 @@ export function BiorhythmView({ shichu }: BiorhythmViewProps) {
                   {targetYear + 1}年 →
                 </button>
               </div>
+            )}
+
+            {range === 'dayun' && shichu.dayun && (
+              <p className="section-sub" style={{ marginTop: -4 }}>
+                現在の満年齢：<strong style={{ color: 'var(--vermilion)' }}>{shichu.currentAge}歳</strong> ／{' '}
+                {shichu.dayun.directionLabel}大運（立運 {shichu.dayun.startAge}歳）
+              </p>
             )}
 
             {activePoints && activePoints.length > 0 ? (

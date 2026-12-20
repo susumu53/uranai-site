@@ -107,7 +107,7 @@ describe('calculateShichu', () => {
     // 2024 甲辰年 (甲 = 陽)
     const yangMale = calculateShichu({ year: 2024, month: 5, day: 10, gender: 'male' });
     expect(yangMale.dayun?.direction).toBe('forward');
-    expect(yangMale.dayun?.periods).toHaveLength(8);
+    expect(yangMale.dayun?.periods).toHaveLength(10);
     expect(yangMale.dayun!.startAge).toBeGreaterThanOrEqual(1);
     expect(yangMale.dayun!.startAge).toBeLessThanOrEqual(10);
 
@@ -150,5 +150,66 @@ describe('calculateShichu', () => {
     expect(res.monthPillar.twelveStage).toBe('建禄');
     expect(res.dayPillar.tenGod).toBe('日主');
     expect(res.yearPillar.hiddenStems.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('computes exact full age (満年齢) and switches current DaYun period on birthday', () => {
+    const beforeBirthday = calculateShichu({
+      year: 1995,
+      month: 8,
+      day: 15,
+      gender: 'female',
+      referenceDate: { year: 2026, month: 8, day: 14 },
+    });
+    expect(beforeBirthday.currentAge).toBe(30);
+    expect(beforeBirthday.nenun[0].age).toBe(30);
+
+    const onBirthday = calculateShichu({
+      year: 1995,
+      month: 8,
+      day: 15,
+      gender: 'female',
+      referenceDate: { year: 2026, month: 8, day: 15 },
+    });
+    expect(onBirthday.currentAge).toBe(31);
+    expect(onBirthday.nenun[0].age).toBe(31);
+
+    // 境界年齢になる年の前日と当日で「現在」の期が正しく一致する
+    const boundaryAge = onBirthday.dayun!.periods[2].startAge;
+    const boundaryYear = 1995 + boundaryAge;
+    const dayBeforeBoundary = calculateShichu({
+      year: 1995,
+      month: 8,
+      day: 15,
+      gender: 'female',
+      referenceDate: { year: boundaryYear, month: 8, day: 14 },
+    });
+    const dayOfBoundary = calculateShichu({
+      year: 1995,
+      month: 8,
+      day: 15,
+      gender: 'female',
+      referenceDate: { year: boundaryYear, month: 8, day: 15 },
+    });
+    expect(dayBeforeBoundary.dayun!.periods[1].isCurrent).toBe(true);
+    expect(dayBeforeBoundary.dayun!.periods[2].isCurrent).toBe(false);
+    expect(dayOfBoundary.dayun!.periods[1].isCurrent).toBe(false);
+    expect(dayOfBoundary.dayun!.periods[2].isCurrent).toBe(true);
+    expect(dayOfBoundary.dayun!.periods[0].startYear).toBe(1995 + dayOfBoundary.dayun!.periods[0].startAge);
+  });
+
+  it('highlights current DaYun period even for ages 85+ across 10 periods', () => {
+    const senior = calculateShichu({
+      year: 1940,
+      month: 5,
+      day: 1,
+      gender: 'male',
+      referenceDate: { year: 2026, month: 6, day: 1 },
+    });
+    expect(senior.currentAge).toBe(86);
+    expect(senior.dayun!.periods).toHaveLength(10);
+    expect(senior.dayun!.periods.filter((p) => p.isCurrent)).toHaveLength(1);
+    const cur = senior.dayun!.periods.find((p) => p.isCurrent)!;
+    expect(cur.startAge).toBeLessThanOrEqual(86);
+    expect(cur.endAge).toBeGreaterThanOrEqual(86);
   });
 });

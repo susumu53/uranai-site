@@ -29,6 +29,7 @@ export interface ShichuInput {
   minute?: number | null;
   gender?: Gender;
   referenceYear?: number;
+  referenceDate?: { year: number; month: number; day: number };
 }
 
 export interface Pillar {
@@ -49,6 +50,8 @@ export interface Pillar {
 export interface DaYunPeriod {
   startAge: number;
   endAge: number;
+  startYear: number;
+  endYear: number;
   stem: HeavenlyStem;
   branch: EarthlyBranch;
   element: Element;
@@ -87,10 +90,12 @@ export interface ShichuResult {
   dayMasterProfile: (typeof STEM_INFO)[HeavenlyStem];
   mainStar: TenGod;
   mainStarInfo: (typeof TEN_GOD_INFO)[TenGod];
+  currentAge: number;
   dayun: {
     direction: 'forward' | 'backward';
     directionLabel: string;
     startAge: number;
+    isBeforeStartAge: boolean;
     periods: DaYunPeriod[];
   } | null;
   nenun: NenUnItem[];
@@ -160,7 +165,11 @@ function buildPillar(
 
 export function calculateShichu(input: ShichuInput): ShichuResult {
   const { year, month, day, hour, minute = 0, gender = 'unknown' } = input;
-  const referenceYear = input.referenceYear ?? new Date().getFullYear();
+  const now = new Date();
+  const refYear = input.referenceDate?.year ?? input.referenceYear ?? now.getFullYear();
+  const refMonth = input.referenceDate?.month ?? now.getMonth() + 1;
+  const refDay = input.referenceDate?.day ?? now.getDate();
+  const referenceYear = refYear;
   const hasTime = typeof hour === 'number' && hour >= 0 && hour <= 23;
   const birthMinute = typeof minute === 'number' && minute >= 0 && minute <= 59 ? minute : 0;
 
@@ -256,9 +265,10 @@ export function calculateShichu(input: ShichuInput): ShichuResult {
   const dayMasterProfile = STEM_INFO[dayStem];
   const mainStar = monthPillar.hiddenTenGod;
   const mainStarInfo = TEN_GOD_INFO[mainStar];
-  const currentAge = Math.max(0, referenceYear - year);
+  const hasHadBirthday = refMonth > month || (refMonth === month && refDay >= day);
+  const currentAge = Math.max(0, refYear - year - (hasHadBirthday ? 0 : 1));
 
-  // 大運（性別が指定されている場合）
+  // 大運（性別が指定されている場合：10期・約100歳まで）
   let dayun: ShichuResult['dayun'] = null;
   if (gender === 'male' || gender === 'female') {
     const yearIsYang = STEM_INFO[yearStem].polarity === '陽';
@@ -270,7 +280,7 @@ export function calculateShichu(input: ShichuInput): ShichuResult {
     const startAge = Math.min(10, Math.max(1, rawStart));
 
     const periods: DaYunPeriod[] = [];
-    for (let i = 1; i <= 8; i++) {
+    for (let i = 1; i <= 10; i++) {
       const step = isForward ? i : -i;
       const s = HEAVENLY_STEMS[positiveMod(monthStemIdx + step, 10)];
       const b = EARTHLY_BRANCHES[positiveMod(monthBranchIdx + step, 12)];
@@ -279,6 +289,8 @@ export function calculateShichu(input: ShichuInput): ShichuResult {
       periods.push({
         startAge: pStart,
         endAge: pEnd,
+        startYear: year + pStart,
+        endYear: year + pEnd,
         stem: s,
         branch: b,
         element: STEM_INFO[s].element,
@@ -292,11 +304,12 @@ export function calculateShichu(input: ShichuInput): ShichuResult {
       direction: isForward ? 'forward' : 'backward',
       directionLabel: isForward ? '順行' : '逆行',
       startAge,
+      isBeforeStartAge: currentAge < startAge,
       periods,
     };
   }
 
-  // 年運（基準年〜今後5年）
+  // 年運（基準年〜今後5年：満年齢基準）
   const nenun: NenUnItem[] = [];
   for (let offset = 0; offset <= 5; offset++) {
     const y = referenceYear + offset;
@@ -305,7 +318,7 @@ export function calculateShichu(input: ShichuInput): ShichuResult {
     const b = EARTHLY_BRANCHES[sexa % 12];
     nenun.push({
       year: y,
-      age: Math.max(0, y - year),
+      age: Math.max(0, currentAge + offset),
       stem: s,
       branch: b,
       element: STEM_INFO[s].element,
@@ -338,6 +351,7 @@ export function calculateShichu(input: ShichuInput): ShichuResult {
     dayMasterProfile,
     mainStar,
     mainStarInfo,
+    currentAge,
     dayun,
     nenun,
     summaries: {

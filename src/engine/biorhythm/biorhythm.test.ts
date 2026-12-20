@@ -97,9 +97,27 @@ describe('calculateFortuneBiorhythm', () => {
     expect(bio.yearly.filter((y) => y.isKuubou)).toHaveLength(2);
     expect(bio.yearly.some((y) => y.isCurrent)).toBe(true);
 
-    // 大運8期
+    // 大運10期
     expect(bio.dayun).not.toBeNull();
-    expect(bio.dayun!).toHaveLength(8);
+    expect(bio.dayun!).toHaveLength(10);
+  });
+
+  it('uses exact full age from shichu for yearly biorhythm labels', () => {
+    const shichuBeforeBirthday = calculateShichu({
+      year: 1995,
+      month: 12,
+      day: 31,
+      gender: 'female',
+      referenceDate: { year: 2026, month: 12, day: 21 },
+    });
+    const bio = calculateFortuneBiorhythm(shichuBeforeBirthday, {
+      targetYear: 2026,
+      currentYear: 2026,
+      currentMonth: 12,
+    });
+    const currentYearPt = bio.yearly.find((y) => y.isCurrent)!;
+    expect(shichuBeforeBirthday.currentAge).toBe(30);
+    expect(currentYearPt.label).toBe('2026年（30歳）');
   });
 
   it('returns null dayun when gender is unknown', () => {

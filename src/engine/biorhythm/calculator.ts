@@ -178,12 +178,11 @@ export function calculateFortuneBiorhythm(
     });
   }
 
-  // 2. 年運（currentYear - 1 〜 currentYear + 10 の12年間・十二支一巡）
+  // 2. 年運（currentYear - 1 〜 currentYear + 10 の12年間・十二支一巡・満年齢基準）
   const yearly: FortunePoint[] = [];
-  const birthYear = shichu.input.year;
   for (let offset = -1; offset <= 10; offset++) {
     const y = currentYear + offset;
-    const age = Math.max(0, y - birthYear);
+    const age = Math.max(0, shichu.currentAge + offset);
     const sexa = getYearPillarIndex(y);
     const stem = HEAVENLY_STEMS[sexa % 10];
     const branch = EARTHLY_BRANCHES[sexa % 12];
