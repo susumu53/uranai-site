@@ -190,6 +190,8 @@ describe('React SSR smoke tests', () => {
     expect(withSeimei).toContain('投資スタイル適性');
     expect(withSeimei).toContain('免責事項');
     expect(withSeimei).toContain('気になる企業名・銘柄名の画数＆相性占い');
+    expect(withSeimei).toContain('あなたの蔵干通変星からみた相性銘柄の傾向');
+    expect(withSeimei).toContain('総合おすすめ');
 
     const withoutSeimei = renderToString(
       <BusinessView shichu={sampleShichu3} seimei={null} kanjiMode="shinjitai" />

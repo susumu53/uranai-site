@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { STOCK_CATALOG } from '../../data/stockCatalog';
-import { ELEMENTS } from '../shichu/constants';
+import { STOCK_CATALOG, TEN_GOD_STOCK_THEMES } from '../../data/stockCatalog';
+import { ELEMENTS, TEN_GODS } from '../shichu/constants';
 import { calculateShichu } from '../shichu/calculator';
 import { calculateStockCompatibility, evaluateCustomStockName } from './stocks';
 
@@ -13,6 +13,19 @@ describe('STOCK_CATALOG', () => {
     for (const stock of STOCK_CATALOG) {
       expect(stock.code).toMatch(/^\d{4}$/);
       expect(stock.yahooUrl).toBe(`https://finance.yahoo.co.jp/quote/${stock.code}.T`);
+      expect(stock.matchingTenGods.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('defines stock themes for all 10 Ten Gods with at least 3 matching stocks each', () => {
+    for (const star of TEN_GODS) {
+      const theme = TEN_GOD_STOCK_THEMES[star];
+      expect(theme.themeTitle.length).toBeGreaterThan(0);
+      expect(theme.preferredTrait.length).toBeGreaterThan(0);
+      expect(theme.description.length).toBeGreaterThan(0);
+
+      const matches = STOCK_CATALOG.filter((s) => s.matchingTenGods.includes(star));
+      expect(matches.length, `star ${star} should match >= 3 stocks`).toBeGreaterThanOrEqual(3);
     }
   });
 });
@@ -38,6 +51,14 @@ describe('calculateStockCompatibility', () => {
     expect(res.allStocks).toHaveLength(20);
     expect(res.wealthSectorStocks.every((s) => s.element === res.wealthElement)).toBe(true);
     expect(res.supportSectorStocks.every((s) => s.element === res.supportElement)).toBe(true);
+
+    // 蔵干通変星プロファイル＆選定結果
+    expect(res.hiddenTenGodProfiles.length).toBeGreaterThanOrEqual(1);
+    expect(res.hiddenTenGodProfiles.some((p) => p.isMainStar)).toBe(true);
+    expect(res.hiddenStarStocks.length).toBeGreaterThanOrEqual(1);
+    expect(res.hiddenStarStocks.every((s) => s.matchedHiddenStars.length >= 1)).toBe(true);
+    expect(res.combinedTopStocks.length).toBe(8);
+    expect(res.hiddenStarStocks[0].matchReason).toMatch(/中心星|蔵干通変星/);
 
     for (const s of res.allStocks) {
       expect(Number.isInteger(s.matchScore)).toBe(true);

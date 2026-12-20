@@ -39,9 +39,9 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
   const [selectedTerm, setSelectedTerm] = useState<SelectedTerm | null>(null);
   const [bizName, setBizName] = useState('天命堂');
   const [targetMode, setTargetMode] = useState<'wealth' | 'weak'>('wealth');
-  const [stockFilter, setStockFilter] = useState<'recommended' | 'wealth' | 'support' | 'all'>(
-    'recommended'
-  );
+  const [stockFilter, setStockFilter] = useState<
+    'recommended' | 'hiddenStar' | 'wealth' | 'support' | 'all'
+  >('recommended');
   const [customCompany, setCustomCompany] = useState('トヨタ自動車');
 
   const fortune = useMemo(
@@ -60,10 +60,11 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
   );
 
   const displayedStocks = useMemo(() => {
+    if (stockFilter === 'hiddenStar') return stockCompat.hiddenStarStocks;
     if (stockFilter === 'wealth') return stockCompat.wealthSectorStocks;
     if (stockFilter === 'support') return stockCompat.supportSectorStocks;
     if (stockFilter === 'all') return stockCompat.allStocks;
-    return [...stockCompat.wealthSectorStocks, ...stockCompat.supportSectorStocks];
+    return stockCompat.combinedTopStocks;
   }, [stockFilter, stockCompat]);
 
   const nameAnalysis = useMemo(
@@ -578,6 +579,54 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
               </div>
             </div>
 
+            {/* 蔵干通変星からみた相性銘柄の傾向 */}
+            <div className="kantei-frame--subtle" style={{ marginBottom: 16 }}>
+              <h3 className="sub-heading">
+                あなたの蔵干通変星からみた相性銘柄の傾向
+              </h3>
+              <p className="muted-note" style={{ marginBottom: 10 }}>
+                命式の内面に宿る「蔵干通変星（特に月柱の中心星）」が共鳴しやすい企業タイプです。星の名前をクリックすると意味が開きます。
+              </p>
+              <div className="star-guide-grid">
+                {stockCompat.hiddenTenGodProfiles.map((prof) => (
+                  <div
+                    key={prof.star}
+                    className={`star-guide-card ${prof.isMainStar ? 'star-guide-card--accent' : ''}`}
+                  >
+                    <div className="star-guide-card__head">
+                      <button
+                        type="button"
+                        className="term-trigger term-trigger--inline"
+                        style={{ fontWeight: 700 }}
+                        onClick={() =>
+                          setSelectedTerm({
+                            kind: 'tenGod',
+                            tenGod: prof.star,
+                            context: prof.places.join('・'),
+                          })
+                        }
+                      >
+                        <strong>{prof.star}</strong>
+                      </button>
+                      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                        {prof.isMainStar && (
+                          <span className="pill pill--vermilion">中心星</span>
+                        )}
+                        <span className="pill">{prof.places.join('・')}</span>
+                      </div>
+                    </div>
+                    <strong style={{ fontSize: '0.88rem', color: 'var(--indigo)' }}>
+                      {prof.themeTitle}
+                    </strong>
+                    <span className="muted-note" style={{ fontSize: '0.78rem' }}>
+                      傾向：{prof.preferredTrait}
+                    </span>
+                    <p className="star-guide-card__desc">{prof.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {/* フィルター切替 */}
             <div
               style={{
@@ -593,13 +642,20 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
               <h3 className="sub-heading" style={{ marginBottom: 0, borderBottom: 'none' }}>
                 東証プライム代表銘柄の参考例（Yahoo!ファイナンス外部リンク）
               </h3>
-              <div className="segmented" role="group" aria-label="銘柄フィルター">
+              <div className="segmented" role="group" aria-label="銘柄フィルター" style={{ flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className={`segmented__btn ${stockFilter === 'recommended' ? 'segmented__btn--active' : ''}`}
                   onClick={() => setStockFilter('recommended')}
                 >
-                  相性8銘柄
+                  総合おすすめ
+                </button>
+                <button
+                  type="button"
+                  className={`segmented__btn ${stockFilter === 'hiddenStar' ? 'segmented__btn--active' : ''}`}
+                  onClick={() => setStockFilter('hiddenStar')}
+                >
+                  蔵干通変星
                 </button>
                 <button
                   type="button"
@@ -658,6 +714,14 @@ export function BusinessView({ shichu, seimei, kanjiMode }: BusinessViewProps) {
                       {stock.matchTag !== '通常' && (
                         <span className="pill pill--vermilion">{stock.matchTag}</span>
                       )}
+                      {stock.matchedHiddenStars.map((m) => (
+                        <span
+                          key={m.star}
+                          className={`pill ${m.isMainStar ? 'pill--vermilion' : 'pill--indigo'}`}
+                        >
+                          {m.isMainStar ? `中心星：${m.star}◎` : `蔵干：${m.star}`}
+                        </span>
+                      ))}
                     </div>
                     <p className="stock-card__summary">{stock.summary}</p>
                     <p className="stock-card__reason">

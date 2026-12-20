@@ -1,6 +1,8 @@
 import {
   ELEMENT_SECTORS,
   STOCK_CATALOG,
+  TEN_GOD_STOCK_THEMES,
+  type CoreTenGod,
   type ElementSectorInfo,
   type StockCatalogItem,
 } from '../../data/stockCatalog';
@@ -14,11 +16,21 @@ import {
   type BusinessNameResult,
 } from './calculator';
 
+export interface HiddenTenGodStockProfile {
+  star: CoreTenGod;
+  places: string[];
+  isMainStar: boolean;
+  themeTitle: string;
+  preferredTrait: string;
+  description: string;
+}
+
 export interface EvaluatedStock extends StockCatalogItem {
   nameStrokes: number;
   nameRank: LuckRank;
   nameElement: Element;
   isWealthLuckNumber: boolean;
+  matchedHiddenStars: Array<{ star: CoreTenGod; isMainStar: boolean }>;
   matchScore: number; // 15..98
   matchTag: '財の五行◎' | '補完五行○' | '通常';
   matchReason: string;
@@ -36,7 +48,10 @@ export interface StockCompatibilityResult {
   wealthSector: ElementSectorInfo;
   supportElement: Element;
   supportSector: ElementSectorInfo;
+  hiddenTenGodProfiles: HiddenTenGodStockProfile[];
   investmentStyle: InvestmentStyleProfile;
+  combinedTopStocks: EvaluatedStock[];
+  hiddenStarStocks: EvaluatedStock[];
   wealthSectorStocks: EvaluatedStock[];
   supportSectorStocks: EvaluatedStock[];
   allStocks: EvaluatedStock[];
@@ -129,6 +144,45 @@ function getSupportElement(shichu: ShichuResult, wealthElement: Element): Elemen
   return ELEMENTS.find((e) => generates(e, wealthElement)) ?? '土';
 }
 
+function extractHiddenTenGodProfiles(shichu: ShichuResult): HiddenTenGodStockProfile[] {
+  const pillars = [
+    shichu.monthPillar, // 中心星を先頭に配置
+    shichu.dayPillar,
+    shichu.yearPillar,
+    shichu.hourPillar,
+  ].filter((p): p is NonNullable<typeof p> => p !== null);
+
+  const map = new Map<CoreTenGod, { places: string[]; isMainStar: boolean }>();
+
+  for (const p of pillars) {
+    const star = p.hiddenTenGod;
+    if (star === '日主') continue;
+    const isMain = p.label === '月柱';
+    const placeLabel = isMain ? '月柱（中心星）' : p.label;
+    const existing = map.get(star);
+    if (existing) {
+      existing.places.push(placeLabel);
+      if (isMain) existing.isMainStar = true;
+    } else {
+      map.set(star, { places: [placeLabel], isMainStar: isMain });
+    }
+  }
+
+  return Array.from(map.entries())
+    .map(([star, info]) => {
+      const theme = TEN_GOD_STOCK_THEMES[star];
+      return {
+        star,
+        places: info.places,
+        isMainStar: info.isMainStar,
+        themeTitle: theme.themeTitle,
+        preferredTrait: theme.preferredTrait,
+        description: theme.description,
+      };
+    })
+    .sort((a, b) => Number(b.isMainStar) - Number(a.isMainStar));
+}
+
 export function calculateStockCompatibility(
   shichu: ShichuResult,
   kanjiMode: KanjiMode
@@ -137,6 +191,7 @@ export function calculateStockCompatibility(
   const wealthElement = biz.wealthElement;
   const supportElement = getSupportElement(shichu, wealthElement);
   const currentStance = biz.yearlyPlan[0]?.stance ?? '種まき・企画期';
+  const hiddenTenGodProfiles = extractHiddenTenGodProfiles(shichu);
 
   const evaluated: EvaluatedStock[] = STOCK_CATALOG.map((stock) => {
     const nameEval = analyzeBusinessName(stock.strokeName, kanjiMode, shichu);
@@ -148,18 +203,42 @@ export function calculateStockCompatibility(
       ? '補完五行○'
       : '通常';
 
+    const matchedHiddenStars = hiddenTenGodProfiles
+      .filter((p) => stock.matchingTenGods.includes(p.star))
+      .map((p) => ({ star: p.star, isMainStar: p.isMainStar }));
+
+    const hasMainStarMatch = matchedHiddenStars.some((m) => m.isMainStar);
+    const otherStarCount = matchedHiddenStars.filter((m) => !m.isMainStar).length;
+    const hiddenStarBonus =
+      (hasMainStarMatch ? 18 : 0) + Math.min(16, otherStarCount * 9);
+
     const matchScore = clamp(
-      52 +
-        (isWealthElem ? 22 : isSupportElem ? 15 : 4) +
-        (nameEval.isWealthLuckNumber ? 14 : 4) +
-        (nameEval.totalKaku.rank === '大吉' ? 8 : nameEval.totalKaku.rank === '中吉' ? 5 : 0)
+      44 +
+        hiddenStarBonus +
+        (isWealthElem ? 16 : isSupportElem ? 10 : 0) +
+        (nameEval.isWealthLuckNumber ? 10 : 2) +
+        (nameEval.totalKaku.rank === '大吉' ? 6 : nameEval.totalKaku.rank === '中吉' ? 4 : 0)
     );
 
-    const matchReason = isWealthElem
-      ? `あなたの「財の五行（${wealthElement}）」と同じセクター。社名「${stock.strokeName}」は${nameEval.totalStrokes}画（${nameEval.totalKaku.rank}）。`
-      : isSupportElem
-      ? `命式の調和を補う「${supportElement}」セクター。社名「${stock.strokeName}」は${nameEval.totalStrokes}画（${nameEval.totalKaku.rank}）。`
-      : `社名「${stock.strokeName}」は${nameEval.totalStrokes}画（${nameEval.totalKaku.rank}・${nameEval.totalKaku.title}）。`;
+    const reasonParts: string[] = [];
+    if (hasMainStarMatch) {
+      const main = matchedHiddenStars.find((m) => m.isMainStar)!;
+      reasonParts.push(
+        `中心星「${main.star}」の${TEN_GOD_STOCK_THEMES[main.star].themeTitle}に合致`
+      );
+    } else if (matchedHiddenStars.length > 0) {
+      reasonParts.push(
+        `蔵干通変星「${matchedHiddenStars.map((m) => m.star).join('・')}」と好相性`
+      );
+    }
+    if (isWealthElem) {
+      reasonParts.push(`「財の五行（${wealthElement}）」一致`);
+    } else if (isSupportElem) {
+      reasonParts.push(`「補完五行（${supportElement}）」一致`);
+    }
+    reasonParts.push(
+      `社名${nameEval.totalStrokes}画（${nameEval.totalKaku.rank}）`
+    );
 
     return {
       ...stock,
@@ -167,23 +246,28 @@ export function calculateStockCompatibility(
       nameRank: nameEval.totalKaku.rank,
       nameElement: nameEval.primaryElement,
       isWealthLuckNumber: nameEval.isWealthLuckNumber,
+      matchedHiddenStars,
       matchScore,
       matchTag,
-      matchReason,
+      matchReason: `${reasonParts.join('。')}。`,
     };
   });
 
   const byScore = (a: EvaluatedStock, b: EvaluatedStock) => b.matchScore - a.matchScore;
+  const allSorted = [...evaluated].sort(byScore);
 
   return {
     wealthElement,
     wealthSector: ELEMENT_SECTORS[wealthElement],
     supportElement,
     supportSector: ELEMENT_SECTORS[supportElement],
+    hiddenTenGodProfiles,
     investmentStyle: getInvestmentStyle(biz.archetype.id, currentStance),
+    combinedTopStocks: allSorted.slice(0, 8),
+    hiddenStarStocks: allSorted.filter((s) => s.matchedHiddenStars.length > 0).slice(0, 8),
     wealthSectorStocks: evaluated.filter((s) => s.element === wealthElement).sort(byScore),
     supportSectorStocks: evaluated.filter((s) => s.element === supportElement).sort(byScore),
-    allStocks: [...evaluated].sort(byScore),
+    allStocks: allSorted,
   };
 }
 
